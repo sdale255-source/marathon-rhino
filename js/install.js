@@ -102,7 +102,7 @@
       // Safari
       if (d.safariVersion >= 26) {
         return { arrow: d.iPad ? null : 'bottom-left', steps: [
-          'Tap the ' + chip('page') + ' button on the left side of the address bar.' +
+          'Tap the ' + chip('page') + ' button on the left side of the address bar' + (d.iPad ? '.' : ' below.') +
             '<span class="mri-hint">On some iPhones it looks like ' + chip('dots') + ' instead.</span>',
           'Tap ' + chip('share', 'Share') + '.',
           'Scroll down and tap ' + chip('plus', 'Add to Home Screen') + '. You may need to tap <b>View More</b> first.',
