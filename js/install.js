@@ -251,7 +251,7 @@
     stripEl = document.createElement('div');
     stripEl.className = 'mri-strip';
     stripEl.setAttribute('role', 'note');
-    stripEl.innerHTML = '<div class="mri-strip-title">These steps stay up here when Safari\'s menus open</div>' +
+    stripEl.innerHTML = '<div class="mri-strip-title">Follow these steps:</div>' +
       '<div class="mri-strip-row">' + items.map(function (it, i) {
         return (i ? '<span class="mri-strip-sep" aria-hidden="true">›</span>' : '') +
           '<span class="mri-strip-step"><span class="mri-strip-num">' + (i + 1) + '</span>' +
