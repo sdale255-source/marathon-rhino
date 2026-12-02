@@ -8,10 +8,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=2">
 <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png?v=2">
-<meta name="theme-color" content="#E8720C">
+<meta name="theme-color" content="#042C53">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Marathon Rhino">
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,13 +181,20 @@
      of them. These are 0 on normal web browsers, so the website is unaffected. */
   .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(84px + env(safe-area-inset-top, 0px)); }
   .bottom-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  /* iOS 26/27 Home Screen app: iOS draws a frosted blur across the top of the
-     screen that reaches about 40px below the status bar, and nothing in the page
-     can turn it off. So in the installed app on iPhone/iPad, push the top bar's
-     contents 44px further down, below the blur. Browsers and desktop unaffected. */
+  /* iOS 26/27 Home Screen app: with the old see-through status bar
+     ("black-translucent"), iOS draws a frosted blur over the top ~40px of the page.
+     The status bar style is now "default", so the page starts below the status bar,
+     the safe-area inset is 0, and iOS colours the status bar from the navy top bar
+     with no blur. Home Screen icons added before this change keep the old style
+     until they are removed and added again. Those still report an inset, so for
+     them only, push the top bar's contents 44px down, below the blur:
+     min(44px, inset * 100) is 44px when there is an inset and 0px when there isn't. */
   @media (display-mode: standalone) {
     @supports (-webkit-touch-callout: none) {
-      .topbar { padding-top: calc(env(safe-area-inset-top, 0px) + 44px); height: calc(128px + env(safe-area-inset-top, 0px)); }
+      .topbar {
+        padding-top: calc(env(safe-area-inset-top, 0px) + min(44px, env(safe-area-inset-top, 0px) * 100));
+        height: calc(84px + env(safe-area-inset-top, 0px) + min(44px, env(safe-area-inset-top, 0px) * 100));
+      }
     }
   }
   .auth-wrap { padding-top: calc(2rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px)); }
