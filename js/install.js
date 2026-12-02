@@ -65,6 +65,7 @@
     vdots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
     page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M6 12h12M8 17h8"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 10.5l4 4 4-4"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
   };
   function chip(icon, label) {
@@ -101,15 +102,21 @@
       }
       // Safari
       if (d.safariVersion >= 26) {
-        return { arrow: d.iPad ? null : 'bottom-left', steps: [
+        return { arrow: d.iPad ? null : 'bottom-left',
+          strip: d.iPad ? null : [['page', ''], ['share', 'Share'], ['more', 'View More'], ['plus', 'Add to Home Screen'], [null, 'Add']],
+          steps: [
           'Tap the ' + chip('page') + ' button on the left side of the address bar' + (d.iPad ? '.' : ' below.') +
             '<span class="mri-hint">On some iPhones it looks like ' + chip('dots') + ' instead.</span>',
           'Tap ' + chip('share', 'Share') + '.',
-          'Scroll down and tap ' + chip('plus', 'Add to Home Screen') + '. You may need to tap <b>View More</b> first.',
+          'Tap ' + chip('more', 'View More') + ' at the bottom right.' +
+            '<span class="mri-hint">Don\'t see it? Scroll down the list instead.</span>',
+          'Tap ' + chip('plus', 'Add to Home Screen') + '.',
           'Leave <b>Open as Web App</b> switched on and tap <b>Add</b>.',
         ] };
       }
-      return { arrow: d.iPad ? null : 'bottom-center', steps: [
+      return { arrow: d.iPad ? null : 'bottom-center',
+        strip: d.iPad ? null : [['share', 'Share'], ['plus', 'Add to Home Screen'], [null, 'Add']],
+        steps: [
         'Tap the ' + chip('share') + ' button ' + (d.iPad ? 'at the top of the screen.' : 'at the bottom of the screen.'),
         'Scroll down and tap ' + chip('plus', 'Add to Home Screen') + '.',
         'Tap <b>Add</b>.',
@@ -221,6 +228,7 @@
     overlayEl.addEventListener('click', function (e) { if (e.target === overlayEl) closeOverlay(); });
     overlayEl.querySelector('.mri-close').addEventListener('click', closeOverlay);
     if (g && g.arrow) showArrow(g.arrow);
+    if (g && g.strip) showStrip(g.strip);
   }
   // Bouncing arrow pointing at the browser button the first step mentions.
   function showArrow(dir) {
@@ -232,7 +240,41 @@
       (dir === 'top-right' ? '<path d="M12 20V4M5 11l7-7 7 7"/>' : '<path d="M12 4v16M5 13l7 7 7-7"/>') + '</svg>';
     document.body.appendChild(arrowEl);
   }
+  // Quick-reference strip pinned to the top of the screen. Safari's menus and
+  // Share sheet rise from the bottom and hide the full instructions, but the
+  // top of the screen stays visible, so the whole sequence is repeated there.
+  var stripEl = null, stripTimer = null;
+  function showStrip(items) {
+    injectStyles();
+    hideStrip();
+    if (!items || !items.length) return;
+    stripEl = document.createElement('div');
+    stripEl.className = 'mri-strip';
+    stripEl.setAttribute('role', 'note');
+    stripEl.innerHTML = '<div class="mri-strip-title">These steps stay up here when Safari\'s menus open</div>' +
+      '<div class="mri-strip-row">' + items.map(function (it, i) {
+        return (i ? '<span class="mri-strip-sep" aria-hidden="true">›</span>' : '') +
+          '<span class="mri-strip-step"><span class="mri-strip-num">' + (i + 1) + '</span>' +
+          (it[0] ? '<span class="mri-ico">' + SVG[it[0]] + '</span>' : '') +
+          (it[1] ? '<span>' + it[1] + '</span>' : '') + '</span>';
+      }).join('') + '</div>';
+    document.body.appendChild(stripEl);
+    // On the install page, push the page down so the strip never covers its
+    // top. (Inside the app the steps are in an overlay, so leave the page be.)
+    if (!overlayEl) document.documentElement.classList.add('mri-has-strip');
+    document.documentElement.style.setProperty('--mri-strip-h', Math.ceil(stripEl.getBoundingClientRect().bottom + 12) + 'px');
+    // Light up each step in turn so the order is obvious at a glance.
+    var steps = stripEl.querySelectorAll('.mri-strip-step'), n = 0;
+    var tick = function () { for (var i = 0; i < steps.length; i++) steps[i].classList.toggle('on', i === n); n = (n + 1) % steps.length; };
+    tick(); stripTimer = setInterval(tick, 1400);
+  }
+  function hideStrip() {
+    if (stripTimer) { clearInterval(stripTimer); stripTimer = null; }
+    if (stripEl) { stripEl.remove(); stripEl = null; }
+    document.documentElement.classList.remove('mri-has-strip');
+  }
   function closeOverlay() {
+    hideStrip();
     if (overlayEl) { overlayEl.remove(); overlayEl = null; }
     if (arrowEl) { arrowEl.remove(); arrowEl = null; }
   }
@@ -297,6 +339,14 @@
       '.mri-arrow-bottom-left{left:82px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
       '.mri-arrow-bottom-center{left:calc(50% - 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
       '.mri-arrow-top-right{right:4px;top:calc(env(safe-area-inset-top,0px) + 6px);animation-name:mri-bob-up}' +
+      '.mri-strip{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:100002;background:#fff;border-radius:16px;padding:8px 10px 9px;box-shadow:0 8px 28px rgba(0,0,0,.35);border:2px solid #E8720C;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;max-width:480px;margin:0 auto}' +
+      '.mri-strip-title{font-size:11.5px;font-weight:700;color:#5a6a7e;text-align:center;margin:0 0 6px;line-height:1.3}' +
+      '.mri-strip-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 3px}' +
+      '.mri-strip-step{display:inline-flex;align-items:center;gap:4px;background:#eef3f8;border:1px solid #d6e0ea;border-radius:9px;padding:3px 7px 3px 4px;font-size:13px;font-weight:700;color:#042C53;white-space:nowrap;transition:background .25s,border-color .25s,transform .25s}' +
+      '.mri-strip-step.on{background:#fff1e4;border-color:#E8720C;transform:scale(1.06)}' +
+      '.mri-strip-num{width:18px;height:18px;border-radius:50%;background:#E8720C;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;flex:none}' +
+      '.mri-strip-sep{color:#9aa8b8;font-size:16px;font-weight:700;line-height:1}' +
+      'html.mri-has-strip body{padding-top:var(--mri-strip-h,130px) !important}' +
       '@keyframes mri-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}' +
       '@keyframes mri-bob-up{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}' +
       '.mri-banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99000;display:flex;align-items:center;gap:10px;background:#042C53;color:#fff;border-radius:16px;padding:10px 8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;max-width:520px;margin:0 auto}' +
@@ -324,6 +374,7 @@
     renderGuide: function (el, opts) { injectStyles(); return renderGuide(el, opts); },
     openOverlay: openOverlay,
     showArrow: showArrow,
+    showStrip: showStrip,
     maybeShowBanner: maybeShowBanner,
   };
 })();
