@@ -289,16 +289,16 @@
       '.mri-qr-row{display:flex;gap:18px;align-items:center;margin:4px 0 8px}' +
       '.mri-qr{flex:none;width:168px;height:168px;padding:8px;background:#fff;border:1px solid #e1e8f0;border-radius:14px}.mri-qr svg{width:100%;height:100%;display:block}' +
       '@media (max-width:480px){.mri-qr-row{flex-direction:column;text-align:center}}' +
-      '.mri-overlay{position:fixed;inset:0;z-index:100000;background:rgba(4,44,83,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 72px);font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif}' +
+      '.mri-overlay{position:fixed;inset:0;z-index:100000;background:rgba(4,44,83,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 92px);font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif}' +
       '.mri-sheet{position:relative;background:#fff;border-radius:20px;max-width:440px;width:100%;max-height:calc(100% - 20px);overflow-y:auto;padding:22px 20px 16px;box-shadow:0 20px 60px rgba(0,0,0,.35)}' +
       '.mri-close{position:absolute;top:8px;right:10px;width:36px;height:36px;border:0;background:none;font-size:28px;line-height:1;color:#5a6a7e;cursor:pointer}' +
-      '.mri-arrow{position:fixed;z-index:100001;width:44px;height:44px;color:#E8720C;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4));pointer-events:none;animation:mri-bob 1s ease-in-out infinite}' +
+      '.mri-arrow{position:fixed;z-index:100001;width:64px;height:64px;color:#E8720C;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4));pointer-events:none;animation:mri-bob 1s ease-in-out infinite}' +
       '.mri-arrow svg{width:100%;height:100%}' +
-      '.mri-arrow-bottom-left{left:92px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
-      '.mri-arrow-bottom-center{left:calc(50% - 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
-      '.mri-arrow-top-right{right:14px;top:calc(env(safe-area-inset-top,0px) + 6px);animation-name:mri-bob-up}' +
-      '@keyframes mri-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}' +
-      '@keyframes mri-bob-up{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}' +
+      '.mri-arrow-bottom-left{left:82px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
+      '.mri-arrow-bottom-center{left:calc(50% - 32px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}' +
+      '.mri-arrow-top-right{right:4px;top:calc(env(safe-area-inset-top,0px) + 6px);animation-name:mri-bob-up}' +
+      '@keyframes mri-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(10px)}}' +
+      '@keyframes mri-bob-up{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}' +
       '.mri-banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99000;display:flex;align-items:center;gap:10px;background:#042C53;color:#fff;border-radius:16px;padding:10px 8px 10px 10px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;max-width:520px;margin:0 auto}' +
       '.mri-banner img{width:40px;height:40px;border-radius:10px;flex:none}' +
       '.mri-banner-text{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}' +
