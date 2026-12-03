@@ -266,6 +266,9 @@ function applyBillingUI() {
   const freeAccess = !state.isSubscribed && (isCompAccount() || (typeof isAdmin === 'function' && isAdmin()));
   const show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
 
+  const sub = state.subscription;
+  const stripeSub = state.isSubscribed && src === 'stripe';
+
   // Status badge
   const badge = document.getElementById('subStatusBadge');
   if (badge) {
@@ -273,19 +276,33 @@ function applyBillingUI() {
       badge.textContent = 'Complimentary';
       badge.style.background = '#e6f1fb'; badge.style.color = '#185FA5';
     } else if (!state.isSubscribed) {
-      badge.textContent = 'Not subscribed';
+      badge.textContent = state.subscriptionCheckFailed ? 'Status unavailable' : 'Not subscribed';
       badge.style.background = '#f1f1f1'; badge.style.color = '#5a6a7e';
+    } else if (sub && sub.cancel_at_period_end && sub.current_period_end) {
+      // Cancelled, but still has access until the paid/trial period ends.
+      const end = new Date(sub.current_period_end).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      badge.textContent = 'Ends ' + end;
+      badge.style.background = '#fdecea'; badge.style.color = '#b3261e';
     }
   }
 
-  // Stripe-only sections make no sense inside the iPhone app.
-  show('subPaymentMethodSection', !native);
-  show('subPaymentHistorySection', !native);
+  // The card number and receipts live in Stripe (shown on the billing page),
+  // so the app's own placeholder sections are hidden.
+  show('subPaymentMethodSection', false);
+  show('subPaymentHistorySection', false);
 
   // A web (Stripe) subscriber looking at the iPhone app can't change plans here.
-  const webSubOnPhone = native && state.isSubscribed && src === 'stripe';
+  const webSubOnPhone = native && stripeSub;
   show('subChangePlanSection', !webSubOnPhone);
   show('subWebBilledNote', webSubOnPhone);
+
+  // Website subscriber: plans are switched on Stripe's billing page, so the
+  // plan picker is replaced by a short note and the "Manage billing" button.
+  // Not subscribed: pick a plan, then "Subscribe".
+  const manageOnStripe = !native && stripeSub;
+  show('subChoosePlanHeading', !manageOnStripe);
+  show('subPlanChoices', !manageOnStripe);
+  show('subManageNote', manageOnStripe);
 
   // Main button label
   const btn = document.getElementById('subSaveBtn');
@@ -360,7 +377,8 @@ async function enforceAccessGate(justPaid) {
       const r = await _laea.apply(this, arguments);
       try {
         wireBillingButtons();
-        const success = !isNativeApp() && new URLSearchParams(location.search).get('checkout') === 'success';
+        const params = new URLSearchParams(location.search);
+        const success = !isNativeApp() && params.get('checkout') === 'success';
         await loadSubscription();
         if (success) {
           // The webhook may land a moment after the redirect — poll briefly.
@@ -368,10 +386,19 @@ async function enforceAccessGate(justPaid) {
             await new Promise(res => setTimeout(res, 1500));
             await loadSubscription();
           }
-          history.replaceState({}, '', location.pathname);
         }
+        // Back from Stripe (checkout or billing page): tidy the address bar.
+        if (params.has('checkout') || params.has('portal')) history.replaceState({}, '', location.pathname);
         if (await enforceAccessGate(success)) return r;  // blocked (Stripe or paywall)
         if (typeof renderSubSettings === 'function') renderSubSettings();
+        if (params.has('portal')) {
+          // A plan change made on the billing page can reach the database a
+          // moment after the user comes back — check once more shortly.
+          setTimeout(async () => {
+            await loadSubscription();
+            if (typeof renderSubSettings === 'function') renderSubSettings();
+          }, 3000);
+        }
       } catch (e) { console.warn('billing post-load', e); }
       return r;
     };

@@ -256,8 +256,13 @@ async function submitResetPassword(){
   }
 }
 
-// Auto-login via saved session
-(async function checkSession() {
+// Auto-login via saved session.
+// Runs on DOMContentLoaded — i.e. after EVERY deferred script has loaded —
+// so billing.js has already wrapped loadAndEnterApp (subscription check +
+// access gate). Running it straight away raced billing.js: with a saved
+// login the app often opened before billing.js loaded, so the subscription
+// was never checked ("Not subscribed", no paywall).
+document.addEventListener('DOMContentLoaded', async function checkSession() {
   try {
     // If the user arrived from a password-reset email link, show the reset
     // screen and stop here (don't auto-login into the app).
@@ -276,7 +281,7 @@ async function submitResetPassword(){
     document.getElementById('loadingScreen').style.display = 'none';
     document.getElementById('authPage').style.display = 'flex';
   }
-})();
+});
 const COUNTRY_MAP_DEFAULTS={
   us:{showUSMap:true,showNAMap:false,showSAMap:false,showEUMap:false,showAFMap:false,showASMap:false,showOCMap:false,showGlobe:true},
   ca:{showUSMap:false,showNAMap:true,showSAMap:false,showEUMap:false,showAFMap:false,showASMap:false,showOCMap:false,showGlobe:true},
