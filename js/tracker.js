@@ -805,7 +805,7 @@ function showAchievementPopup(list, idx) {
   const { a, count, isRepeat } = list[idx];
   const imgEl = document.getElementById('achievementModalImg');
   if (a.trophyImg) {
-    imgEl.innerHTML = `<img src="${a.trophyImg}" style="height:110px;width:auto;object-fit:contain;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.2));">`;
+    imgEl.innerHTML = `<img src="${a.trophyImg}" style="height:110px;width:auto;object-fit:contain;">`;
   } else {
     imgEl.innerHTML = `<span style="font-size:72px;">${a.icon}</span>`;
   }
