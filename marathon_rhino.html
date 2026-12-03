@@ -213,6 +213,7 @@
   .paywall-opt { display: flex; align-items: flex-start; gap: 10px; background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 14px; cursor: pointer; }
   .paywall-opt.selected { border-color: #E8720C; box-shadow: 0 0 0 3px rgba(232,114,12,0.25); }
   .paywall-opt input { accent-color: #E8720C; width: 18px; height: 18px; margin-top: 2px; }
+  #deleteAccountModal { z-index: 450; } /* above the paywall screen, which links to it */
   .paywall-link { background: none; border: none; color: rgba(255,255,255,0.85); font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px 0; }
 
   /* ===================== DESKTOP / WIDE-SCREEN LAYOUT =====================
@@ -1295,7 +1296,8 @@
 <div id="paywallScreen" style="display:none;">
   <div class="paywall-inner">
     <img src="https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/Rhino-sunglasses.png" alt="Marathon Rhino" style="width:96px;height:96px;object-fit:contain;align-self:center;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.4));">
-    <div style="font-size:24px;font-weight:800;color:#fff;text-align:center;">Start your free month</div>
+    <div id="paywallTitle" style="font-size:24px;font-weight:800;color:#fff;text-align:center;">Start your free month</div>
+    <div id="paywallEnded" style="display:none;font-size:14px;color:#fff;text-align:center;line-height:1.5;background:rgba(255,255,255,0.12);border-radius:12px;padding:10px 12px;"></div>
     <div style="font-size:14px;color:rgba(255,255,255,0.85);text-align:center;line-height:1.5;margin-bottom:6px;">GPS run tracking, your training calendar, race maps and achievements — and we donate <span data-charity-standard>50%</span> of what we receive (<span data-charity-awesome>75%</span> on Awesome) to rhino and habitat conservation.</div>
     <label class="paywall-opt" id="paywallOptStandard" onclick="paywallSelect('standard')">
       <input type="radio" name="paywallPlan" id="paywallRadioStandard" checked>
@@ -1313,12 +1315,13 @@
     </label>
     <div id="paywallError" style="display:none;font-size:13px;color:#ffd2d2;text-align:center;"></div>
     <button class="btn-primary" id="paywallSubscribeBtn" onclick="paywallSubscribe()" style="width:100%;font-size:16px;font-weight:700;">Start 30-day free trial</button>
-    <p style="font-size:11px;color:rgba(255,255,255,0.75);line-height:1.5;text-align:center;margin:0;">Free for 30 days, then the monthly price above. Payment is charged to your Apple ID. Subscriptions renew automatically each month unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your iPhone's Settings → [your name] → Subscriptions.</p>
+    <p id="paywallFinePrint" style="font-size:11px;color:rgba(255,255,255,0.75);line-height:1.5;text-align:center;margin:0;">Free for 30 days, then the monthly price above. Payment is charged to your Apple ID. Subscriptions renew automatically each month unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your iPhone's Settings → [your name] → Subscriptions.</p>
     <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;">
-      <button class="paywall-link" onclick="paywallRestore()">Restore purchases</button>
+      <button class="paywall-link" id="paywallRestoreLink" onclick="paywallRestore()">Restore purchases</button>
       <button class="paywall-link" onclick="showLegalPage('terms')">Terms of Service</button>
       <button class="paywall-link" onclick="showLegalPage('privacy')">Privacy Policy</button>
       <button class="paywall-link" onclick="paywallLogout()">Log out</button>
+      <button class="paywall-link" onclick="openDeleteAccountModal()">Delete my account</button>
     </div>
     <div style="text-align:center;font-size:11px;color:rgba(255,255,255,0.55);">© <span data-year>2026</span> <span data-company>The Marathon Rhino Company LLC</span></div>
   </div>

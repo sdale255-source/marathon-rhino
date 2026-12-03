@@ -184,12 +184,57 @@ async function restorePurchases() {
   }
 }
 
-// ---- Paywall screen (iPhone app only) ---------------------------------------
+// ---- Paywall screen ---------------------------------------------------------
+// Shown instead of the app when someone has no active subscription:
+//   • 'new'     — never subscribed (e.g. backed out of checkout at sign-up)
+//   • 'ended'   — had a subscription that has ended (trial cancelled, etc.)
+//   • 'payment' — subscription is on hold because a payment failed
+// On the website the buttons go to Stripe; in the iPhone app, to Apple.
+// It always offers Log out and Delete my account, so nobody is trapped.
 let _paywallPlan = 'standard';
+let _paywallMode = 'new';
+let _nativeFinePrint = null;   // the Apple wording from the HTML, kept for the iPhone app
+
+function paywallMode() {
+  const sub = state.subscription;
+  if (sub && ['past_due', 'unpaid', 'incomplete'].includes(sub.status)) return 'payment';
+  if (sub && sub.status) return 'ended';
+  return 'new';
+}
 
 function showPaywall(plan) {
   const el = document.getElementById('paywallScreen');
   if (!el) return;
+  const native = isNativeApp();
+  const mode = _paywallMode = paywallMode();
+  const set = (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; };
+  const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
+
+  set('paywallTitle', mode === 'payment' ? 'There’s a problem with your payment'
+    : mode === 'ended' ? 'Your subscription has ended' : 'Start your free month');
+  const ended = document.getElementById('paywallEnded');
+  if (ended) {
+    ended.textContent = mode === 'payment'
+      ? 'Your last payment didn’t go through. Update your card to keep using Marathon Rhino — your runs, races and photos are all saved.'
+      : 'Your runs, races and photos are all still saved. Choose a plan to pick up where you left off.';
+    ended.style.display = mode === 'new' ? 'none' : '';
+  }
+  show('paywallOptStandard', mode !== 'payment');
+  show('paywallOptPlatinum', mode !== 'payment');
+  set('paywallSubscribeBtn', mode === 'payment' ? 'Update payment method'
+    : mode === 'ended' ? 'Resubscribe' : 'Start 30-day free trial');
+
+  const fine = document.getElementById('paywallFinePrint');
+  if (fine) {
+    if (_nativeFinePrint === null) _nativeFinePrint = fine.innerHTML;
+    if (native) fine.innerHTML = _nativeFinePrint;
+    else fine.textContent = mode === 'new'
+      ? 'Free for 30 days, then the monthly price above, charged to your card each month through Stripe. Cancel anytime in Settings → Manage billing.'
+      : 'Charged to your card each month through Stripe. Cancel anytime in Settings → Manage billing.';
+    fine.style.display = mode === 'payment' ? 'none' : '';
+  }
+  show('paywallRestoreLink', native);   // Apple purchases only
+
   paywallSelect(plan === 'platinum' ? 'platinum' : 'standard');
   const err = document.getElementById('paywallError');
   if (err) err.style.display = 'none';
@@ -216,9 +261,18 @@ function paywallSelect(plan) {
 
 async function paywallSubscribe() {
   const btn = document.getElementById('paywallSubscribeBtn');
+  const label = btn ? btn.textContent : '';
+  if (!isNativeApp()) {
+    // Website: off to Stripe (checkout, or the billing page to fix a card).
+    if (btn) { btn.disabled = true; btn.textContent = 'Opening secure checkout…'; }
+    if (_paywallMode === 'payment') await openBillingPortal();
+    else await startCheckout(_paywallPlan);
+    if (btn) { btn.disabled = false; btn.textContent = label; }   // only matters if it failed
+    return;
+  }
   if (btn) { btn.disabled = true; btn.textContent = 'Connecting to the App Store…'; }
   const ok = await purchasePlan(_paywallPlan);
-  if (btn) { btn.disabled = false; btn.textContent = 'Start 30-day free trial'; }
+  if (btn) { btn.disabled = false; btn.textContent = label; }
   if (ok) {
     hidePaywall();
     if (typeof renderSubSettings === 'function') renderSubSettings();
@@ -349,9 +403,9 @@ function wireBillingButtons() {
 }
 
 // ---- Access gate ------------------------------------------------------------
-// No app access without an active/trialing subscription.
-//   • Website: send them (back) to Stripe Checkout.
-//   • iPhone app: show the in-app paywall.
+// No app access without an active/trialing subscription: the paywall screen
+// is shown instead (website: Stripe; iPhone app: Apple). It also offers
+// Log out and Delete my account, so a lapsed user is never stuck.
 // Admins and complimentary accounts always get in; a user who just paid on the
 // web is let in while the webhook catches up.
 // Returns true if access was blocked (caller should stop).
@@ -364,8 +418,7 @@ async function enforceAccessGate(justPaid) {
   if (state.isSubscribed) return false;
   if (state.subscriptionCheckFailed) return false;      // unknown, not "unpaid": let them in
   const tier = (state.user && state.user.subscriptionTier) || 'standard';
-  if (isNativeApp()) { showPaywall(tier); return true; }
-  await startCheckout(tier);                            // redirect back to Stripe
+  showPaywall(tier);   // subscribe / resubscribe / fix payment — or log out / delete account
   return true;
 }
 
@@ -415,3 +468,15 @@ window.addEventListener('pageshow', function () {
   const success = new URLSearchParams(location.search).get('checkout') === 'success';
   enforceAccessGate(success);
 });
+
+// Logging out (or deleting the account, which logs out) must also close the
+// paywall, or it would sit on top of the login screen.
+(function () {
+  const _logout = window.doLogout;
+  if (typeof _logout === 'function') {
+    window.doLogout = async function () {
+      hidePaywall();
+      return _logout.apply(this, arguments);
+    };
+  }
+})();
