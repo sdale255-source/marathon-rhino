@@ -292,13 +292,85 @@ async function getSignedPhotoUrl(path) {
     return '';
   }
 }
+// ---------------------------------------------------------------------------
+// Small copies of race photos for thumbnails (Race History strips, calendar
+// days, the photo manager). Showing a full-size phone photo (12+ megapixels,
+// ~48 MB once decoded) in a 48px square made the browser decode dozens of
+// huge images, so on fast scrolls cards appeared late. Each photo is now
+// shrunk once on this device (shortest side 300px) and the small copy is kept
+// in the browser's cache storage, so later visits never decode the original.
+// The originals are untouched: tapping a photo still opens it at full size.
+// ---------------------------------------------------------------------------
+const THUMB_CACHE = 'mm-thumbs-v1';
+const THUMB_SHORT_SIDE = 300;
+const _thumbUrls = new Map();   // photo path -> Promise of an object URL (this visit)
+let _thumbQueue = Promise.resolve();  // shrink one photo at a time to keep memory low
+
+function _thumbKey(path) {
+  return location.origin + '/__photo-thumbs/' + encodeURIComponent(path);
+}
+
+async function _makeThumbBlob(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('photo ' + res.status);
+  const blob = await res.blob();
+  const objUrl = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = objUrl;
+    await img.decode();   // respects the photo's rotation (EXIF), like an <img> does
+    const w = img.naturalWidth, h = img.naturalHeight;
+    if (!w || !h) throw new Error('empty photo');
+    const scale = Math.min(1, THUMB_SHORT_SIDE / Math.min(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    c.width = c.height = 0;   // let Safari free the canvas memory right away
+    if (!out) throw new Error('could not shrink photo');
+    return out;
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
+function getPhotoThumbUrl(path) {
+  if (_thumbUrls.has(path)) return _thumbUrls.get(path);
+  const job = (async () => {
+    let cache = null;
+    try { cache = await caches.open(THUMB_CACHE); } catch (e) {}
+    if (cache) {
+      const hit = await cache.match(_thumbKey(path)).catch(() => null);
+      if (hit) return URL.createObjectURL(await hit.blob());
+    }
+    const url = await getSignedPhotoUrl(path);
+    if (!url) return '';
+    let blob = null;
+    const run = _thumbQueue.then(() => _makeThumbBlob(url)).catch(e => { console.warn('thumbnail skipped:', path, e.message); return null; });
+    _thumbQueue = run.then(() => {});
+    blob = await run;
+    if (!blob) return url;   // couldn't shrink it: show the full photo as before
+    if (cache) cache.put(_thumbKey(path), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })).catch(() => {});
+    return URL.createObjectURL(blob);
+  })();
+  _thumbUrls.set(path, job);
+  job.then(u => { if (!u) _thumbUrls.delete(path); }, () => _thumbUrls.delete(path));
+  return job;
+}
+
 // Call after inserting any HTML containing <img data-photo-path="..."> placeholders —
-// fills in the real (signed) src for each one.
+// fills in each one with the photo's small copy (see above).
 async function hydratePhotoImages(root) {
   const imgs = (root || document).querySelectorAll('img[data-photo-path]');
   await Promise.all(Array.from(imgs).map(async img => {
     const path = img.getAttribute('data-photo-path');
-    const url = await getSignedPhotoUrl(path);
+    img.decoding = 'async';
+    let url = '';
+    try { url = await getPhotoThumbUrl(path); } catch (e) {}
+    if (!url) url = await getSignedPhotoUrl(path);
     if (url) img.src = url;
   }));
 }
