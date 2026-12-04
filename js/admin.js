@@ -1,4 +1,81 @@
 // ===================== ADMIN NEWS =====================
+// ---- Article photo, filled in from the article's own website ----
+// Pasting/typing the article URL asks our "race-preview-image" edge function
+// (the same one that finds the photo for the Next Race card) for the site's
+// link-preview image. With fallback:true it also accepts the page's main photo
+// when a site sets no preview image. The found link goes into "Image URL" with
+// a preview, so it can be kept or replaced before publishing. A link typed or
+// pasted into "Image URL" by hand is never overwritten.
+let _articleImgSeq = 0;
+
+async function _fetchArticleImage(url) {
+  if (typeof _sbToken === 'undefined' || !_sbToken) return null;
+  if (typeof ensureFreshToken === 'function') { try { await ensureFreshToken(); } catch (e) {} }
+  const res = await fetch(SB_URL + '/functions/v1/race-preview-image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY, 'Authorization': 'Bearer ' + _sbToken },
+    body: JSON.stringify({ url, fallback: true })
+  });
+  if (!res.ok) return null;
+  const data = await res.json().catch(() => ({}));
+  return (data && typeof data.image === 'string' && /^https:\/\//i.test(data.image)) ? data.image : null;
+}
+
+function _articleImageNote(text) {
+  const n = document.getElementById('newArticleImageNote');
+  if (!n) return;
+  n.textContent = text || '';
+  n.style.display = text ? 'block' : 'none';
+}
+
+function _showArticleImagePreview(src) {
+  const img = document.getElementById('newArticleImagePreview');
+  if (!img) return;
+  if (!src) { img.style.display = 'none'; img.removeAttribute('src'); return; }
+  img.onload = () => { img.style.display = 'block'; };
+  img.onerror = () => { img.style.display = 'none'; _articleImageNote("That image link doesn't load. Try a different one."); };
+  img.src = src;
+}
+
+function _resetArticleImagePreview() {
+  _articleImgSeq++;
+  const input = document.getElementById('newArticleImage');
+  if (input) input.dataset.auto = '';
+  _articleImageNote('');
+  _showArticleImagePreview('');
+}
+
+async function adminArticleUrlChanged() {
+  const url = document.getElementById('newArticleUrl').value.trim();
+  const input = document.getElementById('newArticleImage');
+  if (!url) return;
+  if (input.value.trim() && input.dataset.auto !== '1') return;   // keep a photo entered by hand
+  const seq = ++_articleImgSeq;
+  _articleImageNote('Looking for a photo on that website...');
+  let image = null;
+  try { image = await _fetchArticleImage(url); } catch (e) {}
+  if (seq !== _articleImgSeq) return;                              // URL changed meanwhile
+  if (image) {
+    input.value = image;
+    input.dataset.auto = '1';
+    _articleImageNote("Photo found on the article's website. Keep it, or paste a different image link.");
+    _showArticleImagePreview(image);
+  } else {
+    if (input.dataset.auto === '1') { input.value = ''; input.dataset.auto = ''; }
+    _articleImageNote("Couldn't find a photo on that website. Paste an image link if you have one.");
+    _showArticleImagePreview('');
+  }
+}
+
+function adminArticleImageTyped() {
+  _articleImgSeq++;                                               // a lookup still running won't overwrite it
+  const input = document.getElementById('newArticleImage');
+  input.dataset.auto = '';
+  const v = input.value.trim();
+  _articleImageNote('');
+  _showArticleImagePreview(/^https?:\/\//i.test(v) ? v : '');
+}
+
 async function openAdminNews() {
   await renderAdminArticleList();
   openModal('adminNewsModal');
@@ -31,13 +108,19 @@ async function adminAddArticle() {
   const summary = document.getElementById('newArticleSummary').value.trim();
   const source = document.getElementById('newArticleSource').value.trim();
   const url = document.getElementById('newArticleUrl').value.trim();
-  const image_url = document.getElementById('newArticleImage').value.trim();
+  let image_url = document.getElementById('newArticleImage').value.trim();
   if (!title || !summary) { alert('Please enter a headline and summary.'); return; }
 
   const btn = document.querySelector('#adminNewsModal .btn-primary');
   if (btn) { btn.textContent = 'Publishing...'; btn.disabled = true; }
 
   try {
+    // No photo yet but there's a link: try the article's own website once more.
+    if (!image_url && url) {
+      if (btn) btn.textContent = 'Finding photo...';
+      image_url = (await _fetchArticleImage(url).catch(() => null)) || '';
+      if (btn) btn.textContent = 'Publishing...';
+    }
     // Get current articles sorted oldest first
     const data = await dbSelect('news', 'order=created_at.asc');
     const articles = Array.isArray(data) ? data : [];
@@ -56,6 +139,7 @@ async function adminAddArticle() {
     document.getElementById('newArticleSource').value = '';
     document.getElementById('newArticleUrl').value = '';
     document.getElementById('newArticleImage').value = '';
+    _resetArticleImagePreview();
 
     await renderAdminArticleList();
     await renderNews(); // Refresh news on homepage

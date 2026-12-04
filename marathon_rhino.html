@@ -1203,8 +1203,11 @@
     <div class="modal-field"><label>Headline</label><input type="text" id="newArticleTitle" placeholder="e.g. New Study Shows Running Improves..."></div>
     <div class="modal-field"><label>Summary</label><textarea id="newArticleSummary" placeholder="Brief summary of the article..." style="width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:14px;resize:vertical;min-height:80px;box-sizing:border-box;"></textarea></div>
     <div class="modal-field"><label>Source name</label><input type="text" id="newArticleSource" placeholder="e.g. Runner's World"></div>
-    <div class="modal-field"><label>URL (optional)</label><input type="text" id="newArticleUrl" placeholder="https://..."></div>
-    <div class="modal-field"><label>Image URL (optional)</label><input type="text" id="newArticleImage" placeholder="https://... (link to article photo)"></div>
+    <div class="modal-field"><label>URL (optional)</label><input type="text" id="newArticleUrl" placeholder="https://..." onchange="adminArticleUrlChanged()" onpaste="setTimeout(adminArticleUrlChanged, 0)"></div>
+    <div class="modal-field"><label>Image URL (optional — filled in from the article's website)</label><input type="text" id="newArticleImage" placeholder="https://... (link to article photo)" oninput="adminArticleImageTyped()">
+      <div id="newArticleImageNote" style="font-size:12px;color:var(--text-muted);margin-top:6px;display:none;"></div>
+      <img id="newArticleImagePreview" alt="Article photo preview" style="display:none;width:100%;max-height:170px;object-fit:cover;border-radius:var(--radius-sm);margin-top:8px;border:1px solid var(--border);">
+    </div>
     <div class="modal-actions">
       <button class="btn-primary" onclick="adminAddArticle()">Publish article</button>
       <button class="btn-ghost" onclick="closeModal('adminNewsModal')">Close</button>
