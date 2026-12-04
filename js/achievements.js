@@ -81,3 +81,61 @@ function renderStats(){
     return `<div style="background:var(--navy-light);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:20px;margin-bottom:4px;">${icon}</div><div style="font-size:16px;font-weight:800;color:var(--navy);line-height:1.1;">${s.value}</div><div style="font-size:12px;font-weight:700;color:var(--navy-dark);margin-top:3px;">${s.label}</div></div>`;
   }).join('');
 }
+
+// ===================== ACHIEVEMENT UNLOCK POPUP =====================
+// Tracks how many times each achievement has been earned (id -> count).
+// Count 0 -> 1 = first unlock (original popup). Count going up after that = repeat popup.
+let achievementCounts = {};
+
+function initUnlockedAchievements() {
+  // Snapshot current counts on load, so existing achievements don't re-trigger
+  achievementCounts = {};
+  ACHIEVEMENTS.forEach(a => { achievementCounts[a.id] = a.count(state.runs); });
+}
+
+function checkForNewAchievements() {
+  // Categories: single run (run*), weekly (week*), monthly (month*)
+  const getCategory = id => id.startsWith('run') ? 'run' : id.startsWith('week') ? 'week' : 'month';
+
+  // Find every achievement whose count went up, keeping only the highest one per category.
+  // ACHIEVEMENTS array is ordered lowest→highest, so the last match per category wins.
+  const topPerCategory = {};
+  ACHIEVEMENTS.forEach(a => {
+    const prev = achievementCounts[a.id] || 0;
+    const now = a.count(state.runs);
+    achievementCounts[a.id] = now;
+    if (now > prev) topPerCategory[getCategory(a.id)] = { a, count: now, isRepeat: prev > 0 };
+  });
+
+  const toShow = Object.values(topPerCategory);
+  if (toShow.length === 0) return;
+  showAchievementPopup(toShow, 0);
+}
+
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+function showAchievementPopup(list, idx) {
+  if (idx >= list.length) return;
+  const { a, count, isRepeat } = list[idx];
+  const imgEl = document.getElementById('achievementModalImg');
+  if (a.trophyImg) {
+    imgEl.innerHTML = `<img src="${a.trophyImg}" style="height:110px;width:auto;object-fit:contain;">`;
+  } else {
+    imgEl.innerHTML = `<span style="font-size:72px;">${a.icon}</span>`;
+  }
+  document.getElementById('achievementModalTitle').textContent = a.label;
+  document.getElementById('achievementModalText').textContent = isRepeat
+    ? `Congrats! You earned ${a.label} again. That's your ${ordinal(count)} time!`
+    : `Congrats! New achievement unlocked, ${a.label}.`;
+  const btn = document.querySelector('#achievementModal .btn-primary');
+  btn.onclick = function() {
+    closeModal('achievementModal');
+    if (idx + 1 < list.length) {
+      setTimeout(() => showAchievementPopup(list, idx + 1), 400);
+    }
+  };
+  openModal('achievementModal');
+}

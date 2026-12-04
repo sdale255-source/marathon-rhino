@@ -13,7 +13,7 @@ const LEGAL_CONTACT_EMAIL = 'hello@marathonrhino.run';
 // (after App Store / payment-processing fees, refunds and sales tax).
 const CHARITY_PCT_STANDARD = 50;
 const CHARITY_PCT_AWESOME = 75;
-const LEGAL_UPDATED = 'October 24, 2026';
+const LEGAL_UPDATED = 'December 4, 2026';
 
 const _LH = 'style="font-size:15px;font-weight:700;color:var(--navy);margin:1.2rem 0 0.5rem;"';
 const _LUL = 'style="padding-left:1.2rem;margin:0.5rem 0;"';
@@ -31,7 +31,7 @@ const LEGAL_CONTENT = {
       <p><strong>Account information:</strong> your name, email address, country, and password. Passwords are handled by our authentication provider (Supabase) and are never visible to us.</p>
       <p><strong>Training data you enter or record:</strong> runs (date, distance, time), rest days, race history, finish times, your next race and goal, and app preferences such as units and which maps to show.</p>
       <p><strong>Photos you choose to add:</strong> race photos and run photos you upload are stored in a private storage area that only your account can access.</p>
-      <p><strong>Location during a live run:</strong> when you use the Run Tracker, your device's GPS is used to measure distance and pace while the run is in progress. Your GPS coordinates and route are processed on your device only and are <strong>not uploaded or stored</strong> — we save just the resulting distance and time. If you type a race location (for example "Boston, MA"), that text is sent to OpenStreetMap's geocoding service to place a pin on your race map.</p>
+      <p><strong>Location:</strong> Marathon Rhino does not use your device's GPS or track your location. If you type a race location (for example "Boston, MA"), that text is sent to OpenStreetMap's geocoding service to place a pin on your race map.</p>
       <p><strong>Subscription information:</strong> your plan, subscription status and renewal dates. If you subscribe in the iPhone app, payment is handled entirely by Apple; we receive only your subscription status (via our subscription provider, RevenueCat). If you subscribe on our website, payment is handled by Stripe. We never receive or store your full card number.</p>
       <p><strong>No advertising or analytics trackers:</strong> we do not use advertising identifiers, third-party analytics, or tracking pixels.</p>
 
@@ -83,7 +83,7 @@ const LEGAL_CONTENT = {
       <p>These Terms of Service are an agreement between you and <strong>${LEGAL_COMPANY}</strong>, a ${LEGAL_COMPANY_STATE} limited liability company ("we", "us", or "our"), which owns and operates Marathon Rhino. Please read them carefully. By creating an account or using Marathon Rhino, you agree to them.</p>
 
       <h3 ${_LH}>1. The Service</h3>
-      <p>Marathon Rhino is a marathon training app for logging runs, tracking races, recording runs with GPS, and viewing your running on maps. ${LEGAL_COMPANY} donates ${CHARITY_PCT_STANDARD}% of what it receives from Standard subscriptions and ${CHARITY_PCT_AWESOME}% of what it receives from Awesome subscriptions to conservation charities, split equally between Save the Rhino International and World Land Trust. "What it receives" means subscription revenue actually received by the company after App Store or payment-processing fees, refunds, and any sales taxes. These donations are made by the company from its own revenue; they are not donations by you and are not tax-deductible for subscribers.</p>
+      <p>Marathon Rhino is a marathon training app for logging runs, tracking races, and viewing your running on maps. ${LEGAL_COMPANY} donates ${CHARITY_PCT_STANDARD}% of what it receives from Standard subscriptions and ${CHARITY_PCT_AWESOME}% of what it receives from Awesome subscriptions to conservation charities, split equally between Save the Rhino International and World Land Trust. "What it receives" means subscription revenue actually received by the company after App Store or payment-processing fees, refunds, and any sales taxes. These donations are made by the company from its own revenue; they are not donations by you and are not tax-deductible for subscribers.</p>
 
       <h3 ${_LH}>2. Your Account</h3>
       <p>You must be at least 18 years old to create an account. You are responsible for keeping your password confidential and for activity under your account. Let us know right away if you suspect unauthorized use.</p>
@@ -109,7 +109,7 @@ const LEGAL_CONTENT = {
       <p>You own the data and photos you add to Marathon Rhino. You give us a limited license to store and display that content only to provide the service to you.</p>
 
       <h3 ${_LH}>6. Health & Safety</h3>
-      <p>Marathon Rhino is not medical or professional coaching advice. Pace, distance and projected times are estimates, and GPS accuracy varies. Consult a qualified professional before starting a new training program, and stay aware of your surroundings while running.</p>
+      <p>Marathon Rhino is not medical or professional coaching advice. Pace and projected times are estimates based on what you enter. Consult a qualified professional before starting a new training program, and stay aware of your surroundings while running.</p>
 
       <h3 ${_LH}>7. Disclaimers & Limitation of Liability</h3>
       <p>The app is provided "as is" without warranties of any kind, and we do not guarantee it will be error-free or uninterrupted. To the maximum extent permitted by law, ${LEGAL_COMPANY} and its members, managers and employees are not liable for any indirect, incidental, special, or consequential damages arising from your use of the app, including loss of data, personal injury, or property damage.</p>
@@ -135,7 +135,7 @@ const LEGAL_CONTENT = {
       <p>This Cookie Policy explains how Marathon Rhino uses cookies and similar local storage.</p>
 
       <h3 ${_LH}>1. What We Store</h3>
-      <p>Marathon Rhino uses your device's local storage (not advertising cookies) to keep you signed in when "Keep me signed in" is selected, and to remember small app settings such as whether you've seen the GPS explanation.</p>
+      <p>Marathon Rhino uses your device's local storage (not advertising cookies) to keep you signed in when "Keep me signed in" is selected, and to remember small app settings, such as whether you've dismissed the install tip.</p>
       <p>We use <strong>no advertising, tracking, or analytics cookies</strong>.</p>
 
       <h3 ${_LH}>2. Third-Party Services</h3>

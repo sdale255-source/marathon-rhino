@@ -73,7 +73,6 @@
   .nav-btn svg { width: 22px; height: 22px; }
   .page { display: none; flex: 1; padding: 1rem; overflow-y: auto; -webkit-overflow-scrolling: touch; position: relative; z-index: 1; }
   .page.active { display: block; }
-  #pageRun.active { display: flex; }
   .card { background: #ffffff; border-radius: 16px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 4px 20px rgba(0,0,0,0.12); position: relative; z-index: 1; }
   .card-title { font-size: 14px; font-weight: 800; color: var(--navy); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 1rem; }
   .race-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0.5rem 0; }
@@ -269,10 +268,6 @@
     #pageCalendar > :first-child { grid-column: 1 / -1; margin-bottom: 0 !important; }
     #pageCalendar > .card { margin-bottom: 0; }
 
-    /* Run tracker: keep the controls a sensible width in the middle */
-    .app > #pageRun { max-width: none; padding: 0; }
-    #pageRun > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
-
     /* Charity: hero photo beside its text, the two charities side by side,
        and photos shown whole instead of cropped into thin strips */
     .app > #pageCharity { max-width: 1100px; }
@@ -383,7 +378,7 @@
             <div style="font-size:17px;font-weight:800;color:var(--text);">Standard</div>
             <div style="margin-left:auto;font-size:20px;font-weight:800;color:#E8720C;">$2.50<span style="font-size:13px;font-weight:600;color:var(--text-muted);">/mo</span></div>
           </div>
-          <div style="font-size:13px;color:var(--text-muted);line-height:1.6;padding-left:28px;">Full access to Marathon Rhino — GPS run tracker, training calendar, race maps, achievements and more. We donate <span data-charity-standard>50%</span> of what we receive from every Standard subscription to our conservation partners.</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.6;padding-left:28px;">Full access to Marathon Rhino — run log with photos, training calendar, race maps, achievements and more. We donate <span data-charity-standard>50%</span> of what we receive from every Standard subscription to our conservation partners.</div>
         </label>
         <!-- Awesome plan -->
         <label id="planPlatinumLabel" onclick="selectPlan('platinum')" style="display:block;border:2px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:10px;cursor:pointer;background:#fff;">
@@ -488,15 +483,15 @@
     <!-- RACE WEBSITE BUBBLE — filled by renderRaceWebsiteBubble(), hidden when there's no website -->
     <div class="card" id="raceWebsiteBubble" style="display:none;"></div>
 
-    <!-- START A RUN CARD -->
-    <div class="card" style="background:linear-gradient(135deg,#E8720C 0%,#c45e08 100%);cursor:pointer;" onclick="showPage('pageRun')">
+    <!-- LOG TODAY'S RUN CARD -->
+    <div class="card" style="background:linear-gradient(135deg,#E8720C 0%,#c45e08 100%);cursor:pointer;" onclick="openDayModal(dateKey(today))">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div>
-          <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;">Start a run</div>
-          <div style="font-size:13px;color:rgba(255,255,255,0.8);">GPS tracking · Pace · Distance</div>
+          <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;">Log today's run</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.8);">Distance · Time · Photo</div>
         </div>
         <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </div>
       </div>
     </div>
@@ -572,82 +567,6 @@
     </div><!-- /home-col-side -->
   </div>
 
-  <!-- RUN TRACKING PAGE -->
-  <div class="page" id="pageRun" style="background:#E8720C;padding:0;flex-direction:column;">
-
-    <!-- Top bar -->
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem 1.2rem 0.5rem;">
-      <button onclick="stopRunAndGoHome()" style="background:rgba(255,255,255,0.2);border:none;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
-      <div style="font-size:16px;font-weight:700;color:#fff;">Run Tracker</div>
-      <div style="width:40px;"></div>
-    </div>
-
-    <!-- GPS status -->
-    <div style="text-align:center;padding:0.25rem 1rem 0.5rem;">
-      <div id="gpsStatus" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.2);border-radius:20px;padding:5px 14px;font-size:12px;color:#fff;font-weight:600;">
-        <span id="gpsDot" style="width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.5);display:inline-block;"></span>
-        <span id="gpsText">Waiting for GPS…</span>
-      </div>
-    </div>
-
-    <!-- Main stats -->
-    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.25rem 1.5rem 0.75rem;">
-
-      <!-- Timer -->
-      <div style="text-align:center;margin-bottom:1.25rem;">
-        <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:6px;">Time</div>
-        <div id="runTimer" style="font-size:72px;font-weight:900;color:#fff;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px;">00:00:00</div>
-      </div>
-
-      <!-- Distance + Pace row -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%;margin-bottom:1rem;">
-        <div style="background:rgba(255,255,255,0.18);border-radius:16px;padding:1.2rem;text-align:center;">
-          <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Distance</div>
-          <div id="runDistance" style="font-size:36px;font-weight:900;color:#fff;line-height:1;">0.00</div>
-          <div id="runDistUnit" style="font-size:13px;color:rgba(255,255,255,0.8);margin-top:4px;">mi</div>
-        </div>
-        <div style="background:rgba(255,255,255,0.18);border-radius:16px;padding:1.2rem;text-align:center;">
-          <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">Avg Pace</div>
-          <div id="runPace" style="font-size:36px;font-weight:900;color:#fff;line-height:1;">--:--</div>
-          <div id="runPaceUnit" style="font-size:13px;color:rgba(255,255,255,0.8);margin-top:4px;">/ mi</div>
-        </div>
-      </div>
-
-      <!-- Marathon projection -->
-      <div style="background:rgba(0,0,0,0.2);border-radius:16px;padding:1rem 1.5rem;width:100%;text-align:center;margin-bottom:1rem;">
-        <div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px;">🏅 Marathon finish at this pace</div>
-        <div id="runMarathon" style="font-size:32px;font-weight:900;color:#fff;line-height:1;">--:--:--</div>
-      </div>
-
-      <!-- Start / Pause / Resume button -->
-      <button id="runMainBtn" onclick="handleRunBtn()" style="width:100%;padding:18px;border:none;border-radius:16px;font-size:18px;font-weight:800;cursor:pointer;background:#fff;color:#E8720C;letter-spacing:-0.3px;margin-bottom:12px;">
-        Start Run
-      </button>
-      <!-- Run photo (hidden until a run starts; one photo per run) -->
-      <input type="file" id="runPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleRunPhoto(event)">
-      <div id="runPhotoArea" style="display:none;width:100%;margin-bottom:12px;">
-        <button id="runPhotoBtn" onclick="takeRunPhoto()" style="width:100%;padding:14px;border:none;border-radius:16px;font-size:15px;font-weight:700;cursor:pointer;background:rgba(255,255,255,0.22);color:#fff;">
-          📷 Take a photo from my run
-        </button>
-        <div id="runPhotoPreview" style="display:none;align-items:center;gap:12px;background:rgba(255,255,255,0.22);border-radius:16px;padding:10px 12px;">
-          <img id="runPhotoThumb" alt="Run photo" style="width:52px;height:52px;border-radius:10px;object-fit:cover;flex-shrink:0;background:rgba(255,255,255,0.3);">
-          <div style="flex:1;min-width:0;color:#fff;">
-            <div style="font-size:14px;font-weight:700;">Photo added ✓</div>
-            <div style="font-size:12px;opacity:0.85;">Saved with this run</div>
-          </div>
-          <button onclick="takeRunPhoto()" style="border:none;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:#E8720C;">Retake</button>
-          <button onclick="clearRunPhoto()" aria-label="Remove photo" style="border:none;background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:4px;">×</button>
-        </div>
-      </div>
-      <!-- Finish Run button (hidden until running) -->
-      <button id="runStopBtn" onclick="confirmStopRun()" style="display:none;width:100%;padding:14px;border:2px solid rgba(255,255,255,0.5);border-radius:16px;font-size:15px;font-weight:700;cursor:pointer;background:transparent;color:#fff;">
-        Finish Run
-      </button>
-
-    </div>
-  </div>
 
   <!-- ACHIEVEMENTS PAGE -->
   <div class="page" id="pageAchievements">
@@ -818,46 +737,6 @@
       <div class="settings-row">
         <div class="settings-row-label">Distance unit</div>
         <div class="unit-toggle"><button class="unit-btn active" id="unitMi" onclick="setUnit('mi')">Miles</button><button class="unit-btn" id="unitKm" onclick="setUnit('km')">Km</button></div>
-      </div>
-    </div>
-
-    <!-- GPS & TRACKING SETTINGS -->
-    <div class="card" id="gpsSettingsCard">
-      <div class="settings-label">GPS &amp; Tracking</div>
-
-      <!-- Status row -->
-      <div class="settings-row" style="align-items:flex-start;">
-        <div>
-          <div class="settings-row-label">Location permission</div>
-          <div id="gpsSettingStatusText" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Checking…</div>
-        </div>
-        <span id="gpsSettingBadge" style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-top:2px;"></span>
-      </div>
-
-      <!-- Enable / disable GPS tracking toggle -->
-      <div class="settings-row">
-        <div>
-          <div class="settings-row-label">Enable GPS run tracking</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Track distance &amp; pace during runs</div>
-        </div>
-        <label class="toggle">
-          <input type="checkbox" id="gpsEnabledToggle" onchange="onGpsToggleChange(this.checked)">
-          <span class="toggle-slider"></span>
-        </label>
-      </div>
-
-      <!-- Re-request permission button -->
-      <div class="settings-row" style="border-bottom:none;flex-direction:column;align-items:flex-start;gap:10px;">
-        <div>
-          <div class="settings-row-label">Device location permission</div>
-          <div id="gpsPermHelpText" style="font-size:11px;color:var(--text-muted);margin-top:2px;line-height:1.5;">
-            If you previously denied access, tap below to request again — or go to your device's
-            <strong>Settings → Privacy → Location</strong> and enable it for your browser manually.
-          </div>
-        </div>
-        <button id="gpsPermBtn" onclick="resetGpsPermission()" style="background:var(--navy-light);color:var(--navy);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;width:100%;">
-          📍 Request location permission again
-        </button>
       </div>
     </div>
 
@@ -1044,8 +923,16 @@
       </div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="pacePreview"></div>
     </div>
+    <div class="modal-field">
+      <label>Photo from this run (optional)</label>
+      <input type="file" id="dayPhotoInput" accept="image/*" style="display:none;" onchange="handleDayPhoto(event)">
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="dayPhotoBtn" onclick="pickDayPhoto()" style="flex:1;background:var(--navy-light);color:var(--navy);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;">📷 Add a photo</button>
+        <button type="button" id="dayPhotoRemoveBtn" onclick="removeDayPhoto()" style="display:none;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;">Remove</button>
+      </div>
+    </div>
     <div class="modal-actions">
-      <button class="btn-primary" onclick="saveDay()">Submit</button>
+      <button class="btn-primary" id="daySubmitBtn" onclick="saveDay()">Submit</button>
       <button class="btn-rest-day" onclick="saveRestDay()">Mark as rest day</button>
       <button class="btn-ghost" onclick="clearDayEntry()">Clear this day</button>
       <button class="btn-ghost" onclick="closeModal('dayModal')">Cancel</button>
@@ -1138,52 +1025,6 @@
   </div>
 </div>
 
-<!-- FINISH RUN MODAL -->
-<!-- ── GPS permission modal (shown once on first run page visit) ── -->
-<div class="modal-overlay" id="gpsPermModal" style="background:rgba(4,44,83,0.7);z-index:300;">
-  <div class="modal-sheet" style="text-align:center;max-width:340px;">
-    <div style="font-size:48px;margin-bottom:12px;">📍</div>
-    <div class="modal-title" style="text-align:center;">Allow Location Access</div>
-    <p style="font-size:14px;color:var(--text-muted);line-height:1.6;margin:0 0 1.25rem;">
-      Marathon Rhino uses your device's GPS to track your run distance and pace in real time.
-      Your location is <strong>only active while you run</strong> and is never shared or stored beyond your personal run log.
-    </p>
-    <div style="background:var(--navy-light);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:1.25rem;font-size:13px;color:var(--navy-dark);text-align:left;line-height:1.6;">
-      <div style="margin-bottom:6px;">✅ &nbsp;Used only during active runs</div>
-      <div style="margin-bottom:6px;">✅ &nbsp;Never shared with third parties</div>
-      <div>✅ &nbsp;You can revoke access anytime in Settings</div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      <button class="btn-primary" style="font-size:16px;padding:15px;" onclick="gpsPermAllow()">Allow GPS Tracking</button>
-      <button class="btn-secondary" style="font-size:14px;padding:12px;" onclick="gpsPermDeny()">Not now</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="finishRunModal">
-  <div class="modal-sheet" style="text-align:center;">
-    <div style="font-size:40px;margin-bottom:12px;">🏃</div>
-    <div class="modal-title" style="text-align:center;">Done with your run?</div>
-    <div id="finishRunSummary" style="background:var(--navy-light);border-radius:var(--radius-sm);padding:14px;margin-bottom:1.5rem;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div style="text-align:center;">
-          <div style="font-size:11px;font-weight:700;color:var(--navy-dark);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">Time</div>
-          <div id="finishRunTime" style="font-size:22px;font-weight:900;color:var(--navy-deeper);">00:00:00</div>
-        </div>
-        <div style="text-align:center;">
-          <div style="font-size:11px;font-weight:700;color:var(--navy-dark);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;">Distance</div>
-          <div id="finishRunDist" style="font-size:22px;font-weight:900;color:var(--navy-deeper);">0.00 mi</div>
-        </div>
-      </div>
-    </div>
-    <div style="display:flex;gap:10px;">
-      <button class="btn-secondary" style="flex:1;padding:14px;font-size:15px;font-weight:600;" onclick="closeModal('finishRunModal')">No, keep going</button>
-      <button class="btn-primary" style="flex:1;font-size:15px;" onclick="saveAndFinishRun()">Yes, save it!</button>
-    </div>
-  </div>
-</div>
-
-<!-- FINISH RUN MODAL -->
 <!-- ADMIN NEWS MODAL -->
 <div class="modal-overlay" id="adminNewsModal">
   <div class="modal-sheet" style="max-height:90vh;overflow-y:auto;">
@@ -1303,7 +1144,7 @@
     <img src="https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/small/Rhino-sunglasses.png" alt="Marathon Rhino" style="width:96px;height:96px;object-fit:contain;align-self:center;">
     <div id="paywallTitle" style="font-size:24px;font-weight:800;color:#fff;text-align:center;">Start your free month</div>
     <div id="paywallEnded" style="display:none;font-size:14px;color:#fff;text-align:center;line-height:1.5;background:rgba(255,255,255,0.12);border-radius:12px;padding:10px 12px;"></div>
-    <div style="font-size:14px;color:rgba(255,255,255,0.85);text-align:center;line-height:1.5;margin-bottom:6px;">GPS run tracking, your training calendar, race maps and achievements — and we donate <span data-charity-standard>50%</span> of what we receive (<span data-charity-awesome>75%</span> on Awesome) to rhino and habitat conservation.</div>
+    <div style="font-size:14px;color:rgba(255,255,255,0.85);text-align:center;line-height:1.5;margin-bottom:6px;">Your run log and photos, training calendar, race maps and achievements — and we donate <span data-charity-standard>50%</span> of what we receive (<span data-charity-awesome>75%</span> on Awesome) to rhino and habitat conservation.</div>
     <label class="paywall-opt" id="paywallOptStandard" onclick="paywallSelect('standard')">
       <input type="radio" name="paywallPlan" id="paywallRadioStandard" checked>
       <div style="flex:1;">
@@ -1358,7 +1199,6 @@
 <script src="js/news.js" defer></script>
 <script src="js/achievements.js" defer></script>
 <script src="js/maps.js" defer></script>
-<script src="js/tracker.js" defer></script>
 <script src="js/admin.js" defer></script>
 <script src="js/legal.js" defer></script>
 <script src="js/settings.js" defer></script>

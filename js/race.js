@@ -182,15 +182,7 @@ function openDayModal(key){
   document.getElementById('inputMinutes').value=rm?Math.round(rm%60):'';
   document.getElementById('pacePreview').textContent='';
   document.getElementById('distanceLabel').textContent=state.unit==='mi'?'Miles run':'Kilometers run';
-  // Run photo (only shown if a photo was taken during a tracked run that day)
-  const pWrap=document.getElementById('dayPhotoWrap');const pImg=document.getElementById('dayPhotoImg');
-  if(pWrap&&pImg){
-    pImg.removeAttribute('src');
-    if(run&&run.type==='run'&&run.photoPath){
-      pWrap.style.display='block';
-      getSignedPhotoUrl(run.photoPath).then(url=>{if(url&&state.activeDayKey===key)pImg.src=url;});
-    }else{pWrap.style.display='none';}
-  }
+  resetDayPhoto();renderDayPhotoUI();
   updatePreview();openModal('dayModal');
 }
 function updatePreview(){
@@ -203,21 +195,143 @@ function updatePreview(){
   if(miles<=0){prev.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Enter distance to preview</span>';return;}
   prev.innerHTML=buildBricks(miles,8,2,15);
 }
-function saveDay(){
+async function saveDay(){
   const raw=parseFloat(document.getElementById('inputMiles').value);if(isNaN(raw)||raw<0)return;
   let miles=raw;if(state.unit==='km')miles=miles/1.60934;miles=Math.round(miles*10)/10;
   const hrs=parseFloat(document.getElementById('inputHours').value)||0;const mins=parseFloat(document.getElementById('inputMinutes').value)||0;
   const totalMinutes=hrs*60+mins||null;
-  const prev=state.runs[state.activeDayKey];
+  const key=state.activeDayKey;
+  const prev=state.runs[key];
+  const prevPhoto=prev&&prev.photoPath?prev.photoPath:null;
   const entry={type:'run',miles,minutes:totalMinutes};
-  if(prev&&prev.photoPath)entry.photoPath=prev.photoPath; // editing miles/time keeps the run photo
-  state.runs[state.activeDayKey]=entry;
-  saveRunToDB(state.activeDayKey, state.runs[state.activeDayKey]);
+
+  // Upload a newly chosen photo first, so the run row can point to it.
+  let newPhotoPath=null;
+  if(_dayPhoto.blob){
+    setDaySavingUI(true);
+    const b=_dayPhoto.blob;
+    const ext=b.type==='image/png'?'png':b.type==='image/heic'?'heic':'jpg';
+    const path=`${state.user.id}/runs/${key}_${Date.now()}.${ext}`;
+    try{await sbUploadFile('race-photos',path,b);newPhotoPath=path;}
+    catch(e){
+      console.error('Run photo upload error:',e.message);
+      setDaySavingUI(false);
+      alert("Your photo couldn't be uploaded — check your connection and tap Submit again (or remove the photo).\n("+e.message+')');
+      return; // nothing saved; the modal stays open so they can retry
+    }
+  }
+
+  // One photo per day: a new photo replaces the old one; "Remove photo" clears it;
+  // otherwise editing miles/time keeps the photo already saved.
+  if(newPhotoPath)entry.photoPath=newPhotoPath;
+  else if(_dayPhoto.remove&&prevPhoto)entry.photoPath=null;
+  else if(prevPhoto)entry.photoPath=prevPhoto;
+
+  state.runs[key]=entry;
+  const saved=await saveRunToDB(key,entry);
+  if(saved){
+    // Clean up the replaced/removed photo (best-effort)
+    if(prevPhoto&&entry.photoPath!==prevPhoto)sbDeleteFile('race-photos',prevPhoto);
+  }else if(newPhotoPath){
+    // The run row didn't save, so the new photo has nothing pointing to it — roll back
+    sbDeleteFile('race-photos',newPhotoPath);
+    if(prevPhoto)entry.photoPath=prevPhoto;else delete entry.photoPath;
+    alert("Your photo couldn't be saved — the run could not be saved to the server. Check your connection and try again.");
+  }
+  setDaySavingUI(false);
+  resetDayPhoto();
   closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();syncMapDefaults();updateWeeklyTotal();renderStats();renderAchievements();
   checkForNewAchievements();
 }
-function saveRestDay(){const prev=state.runs[state.activeDayKey];const entry={type:'rest',miles:0};if(prev&&prev.photoPath){entry.photoPath=null;sbDeleteFile('race-photos',prev.photoPath);}state.runs[state.activeDayKey]=entry;saveRunToDB(state.activeDayKey,state.runs[state.activeDayKey]);closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
-function clearDayEntry(){const prev=state.runs[state.activeDayKey];if(prev&&prev.photoPath)sbDeleteFile('race-photos',prev.photoPath);saveRunToDB(state.activeDayKey,null);delete state.runs[state.activeDayKey];closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
+function saveRestDay(){resetDayPhoto();const prev=state.runs[state.activeDayKey];const entry={type:'rest',miles:0};if(prev&&prev.photoPath){entry.photoPath=null;sbDeleteFile('race-photos',prev.photoPath);}state.runs[state.activeDayKey]=entry;saveRunToDB(state.activeDayKey,state.runs[state.activeDayKey]);closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
+function clearDayEntry(){resetDayPhoto();const prev=state.runs[state.activeDayKey];if(prev&&prev.photoPath)sbDeleteFile('race-photos',prev.photoPath);saveRunToDB(state.activeDayKey,null);delete state.runs[state.activeDayKey];closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
+
+// ===================== DAY PHOTO (one photo per day) =====================
+// A photo chosen in the day editor (camera or photo library) is kept on the
+// phone until Submit, then uploaded to the private 'race-photos' bucket under
+// <userId>/runs/ and linked to that day's run. Cancel = nothing uploaded.
+let _dayPhoto={blob:null,previewUrl:null,remove:false};
+
+function resetDayPhoto(){
+  if(_dayPhoto.previewUrl)URL.revokeObjectURL(_dayPhoto.previewUrl);
+  _dayPhoto={blob:null,previewUrl:null,remove:false};
+  const input=document.getElementById('dayPhotoInput');if(input)input.value='';
+}
+
+function pickDayPhoto(){
+  const input=document.getElementById('dayPhotoInput');if(!input)return;
+  input.value='';input.click();
+}
+
+async function handleDayPhoto(event){
+  const file=event.target.files&&event.target.files[0];
+  event.target.value='';
+  if(!file)return;
+  const key=state.activeDayKey;
+  const btn=document.getElementById('dayPhotoBtn');
+  if(btn){btn.textContent='Processing photo…';btn.disabled=true;}
+  const blob=await compressRunPhoto(file);
+  if(state.activeDayKey!==key)return; // a different day was opened meanwhile
+  if(_dayPhoto.previewUrl)URL.revokeObjectURL(_dayPhoto.previewUrl);
+  _dayPhoto={blob,previewUrl:URL.createObjectURL(blob),remove:false};
+  renderDayPhotoUI();
+}
+
+function removeDayPhoto(){
+  if(_dayPhoto.previewUrl)URL.revokeObjectURL(_dayPhoto.previewUrl);
+  _dayPhoto={blob:null,previewUrl:null,remove:true};
+  renderDayPhotoUI();
+}
+
+// Shows the day's photo (new or already saved) and the Add/Change/Remove buttons
+function renderDayPhotoUI(){
+  const key=state.activeDayKey;const run=state.runs[key];
+  const wrap=document.getElementById('dayPhotoWrap');const img=document.getElementById('dayPhotoImg');
+  const btn=document.getElementById('dayPhotoBtn');const rm=document.getElementById('dayPhotoRemoveBtn');
+  if(!wrap||!img||!btn||!rm)return;
+  const savedPath=(!_dayPhoto.remove&&run&&run.type==='run'&&run.photoPath)?run.photoPath:null;
+  img.removeAttribute('src');
+  let has=false;
+  if(_dayPhoto.previewUrl){img.src=_dayPhoto.previewUrl;has=true;}
+  else if(savedPath){
+    has=true;
+    getSignedPhotoUrl(savedPath).then(url=>{if(url&&state.activeDayKey===key&&!_dayPhoto.previewUrl&&!_dayPhoto.remove)img.src=url;});
+  }
+  wrap.style.display=has?'block':'none';
+  btn.disabled=false;
+  btn.textContent=has?'📷 Change photo':'📷 Add a photo';
+  rm.style.display=has?'block':'none';
+}
+
+// Shrinks a camera photo (often 3–8 MB) to max 1600px / JPEG so it uploads fast.
+// If the browser can't decode the image, the original file is used as-is.
+function compressRunPhoto(file, maxDim = 1600, quality = 0.82) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.round(img.naturalWidth * scale);
+        const h = Math.round(img.naturalHeight * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(b => resolve(b || file), 'image/jpeg', quality);
+      } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+// Locks the day editor's buttons while the photo uploads
+function setDaySavingUI(saving){
+  document.querySelectorAll('#dayModal button').forEach(b=>{b.disabled=saving;});
+  const submit=document.getElementById('daySubmitBtn');
+  if(submit)submit.textContent=saving?'Saving…':'Submit';
+}
 
 // ===================== CALENDAR =====================
 function changeMonth(dir){state.calMonth+=dir;if(state.calMonth>11){state.calMonth=0;state.calYear++;}if(state.calMonth<0){state.calMonth=11;state.calYear--;}renderCalendar();}

@@ -56,7 +56,7 @@ async function loadAndEnterApp(supaUser) {
     if (Array.isArray(runsData)) {
       runsData.forEach(r => {
         state.runs[r.date_key] = { type: r.type, miles: r.miles || 0, minutes: r.minutes || null };
-        if (r.photo_path) state.runs[r.date_key].photoPath = r.photo_path; // photo taken during a tracked run
+        if (r.photo_path) state.runs[r.date_key].photoPath = r.photo_path; // photo added for that day's run
       });
     }
   } catch(e) { state.runs = {}; console.warn('Runs load error:', e); }
@@ -373,23 +373,12 @@ function showPage(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
-  const m={pageHome:'navHome',pageCalendar:'navCalendar',pageCharity:'navCharity',pageSettings:'navSettings',pageNews:'navHome',pageAdvice:'navHome',pageRun:'navHome'};
+  const m={pageHome:'navHome',pageCalendar:'navCalendar',pageCharity:'navCharity',pageSettings:'navSettings',pageNews:'navHome',pageAdvice:'navHome'};
   if(m[id])document.getElementById(m[id]).classList.add('active');
   if(id==='pageCalendar')renderCalendar();
   if(id==='pageNews')renderNews();
   if(id==='pageAchievements')renderAchievements();
-  if(id==='pageRun'){
-    const useKm=state.unit==='km';
-    const du=document.getElementById('runDistUnit');
-    const pu=document.getElementById('runPaceUnit');
-    if(du) du.textContent=useKm?'km':'mi';
-    if(pu) pu.textContent=useKm?'/ km':'/ mi';
-    // Show GPS permission explanation on first ever visit to the Run page
-    if(!hasSeenGpsPrompt()) {
-      setTimeout(()=>openModal('gpsPermModal'), 400);
-    }
-  }
-  if(id==='pageSettings') { renderSubSettings(); renderGpsSettings(); }
+  if(id==='pageSettings') { renderSubSettings(); }
   // Always open each page scrolled to the top, whichever element is the scroller.
   // Run now, after the next paint, and once more shortly after (covers async
   // content like maps/images that can shift layout and move the scroll position).
