@@ -3,7 +3,8 @@
 // IMPORTANT: "Verify JWT" must be OFF for this function (Stripe is the caller).
 //
 // Secrets: STRIPE_API_KEY, STRIPE_WEBHOOK_SIGNING_SECRET (whsec_... from the
-// webhook endpoint in Stripe), STRIPE_PRICE_STANDARD, STRIPE_PRICE_PLATINUM.
+// webhook endpoint in Stripe), STRIPE_PRICE_STANDARD, STRIPE_PRICE_PLATINUM,
+// RESEND_API_KEY (welcome email — see welcome-email.ts).
 //
 // Every event re-reads the subscription from Stripe instead of trusting the
 // copy inside the event. That way the data is always current (events can
@@ -12,6 +13,7 @@
 
 import Stripe from 'https://esm.sh/stripe@14?target=denonext'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=denonext'
+import { sendWelcomeEmailOnce } from './welcome-email.ts'
 
 const stripe = new Stripe(Deno.env.get('STRIPE_API_KEY') as string, {})
 const cryptoProvider = Stripe.createSubtleCryptoProvider()
@@ -51,7 +53,9 @@ function periodEnd(sub: Stripe.Subscription): string | null {
   return secs ? new Date(secs * 1000).toISOString() : null
 }
 
-async function syncSubscription(subscriptionId: string) {
+type Synced = { userId: string; tier: string | null; status: string; trialEnd: number | null }
+
+async function syncSubscription(subscriptionId: string): Promise<Synced | null> {
   const sub = await stripe.subscriptions.retrieve(subscriptionId)
   const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id
   const userId =
@@ -59,7 +63,7 @@ async function syncSubscription(subscriptionId: string) {
     (await resolveUserFromCustomer(customerId))
   if (!userId) {
     console.error('Could not resolve user for subscription', sub.id)
-    return
+    return null
   }
 
   // One row per user. Don't let news about an old, ended subscription
@@ -74,7 +78,7 @@ async function syncSubscription(subscriptionId: string) {
     ACCESS_STATUSES.includes(current.status) && !ACCESS_STATUSES.includes(sub.status)
   ) {
     console.log('Ignoring update for older subscription', sub.id, 'user still has', current.stripe_subscription_id)
-    return
+    return null
   }
 
   const priceId = sub.items.data[0]?.price?.id ?? null
@@ -95,6 +99,7 @@ async function syncSubscription(subscriptionId: string) {
   )
   // Throwing makes Stripe retry the event later instead of losing it.
   if (error) throw new Error('Upsert failed: ' + error.message)
+  return { userId, tier, status: sub.status, trialEnd: sub.trial_end ?? null }
 }
 
 Deno.serve(async (req) => {
@@ -120,7 +125,12 @@ Deno.serve(async (req) => {
         const session = event.data.object as Stripe.Checkout.Session
         if (session.subscription) {
           const id = typeof session.subscription === 'string' ? session.subscription : session.subscription.id
-          await syncSubscription(id)
+          const synced = await syncSubscription(id)
+          // New subscription (usually the free trial starting): welcome email,
+          // once per person. Never fails the webhook.
+          if (synced && ['trialing', 'active'].includes(synced.status)) {
+            await sendWelcomeEmailOnce(admin, synced.userId, synced.tier, synced.status === 'trialing' ? synced.trialEnd : null)
+          }
         }
         break
       }
