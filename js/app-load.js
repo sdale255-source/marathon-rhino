@@ -124,7 +124,7 @@ async function saveRunToDB(dateKey, run) {
       // Only send photo_path when this run has (or is clearing) a photo, so runs
       // without photos save exactly as before.
       if (run.photoPath !== undefined) body.photo_path = run.photoPath || null;
-      const res = await fetch(SB_URL + '/rest/v1/runs', {
+      const res = await fetch(SB_URL + '/rest/v1/runs?on_conflict=user_id,date_key', {
         method: 'POST',
         headers: dbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
         body: JSON.stringify(body)
