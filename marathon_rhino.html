@@ -731,8 +731,8 @@
     <div class="card">
       <div class="settings-label">Preferences</div>
       <div class="settings-row">
-        <div><div class="settings-row-label">Display in daily run boxes</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Show pace or total time</div></div>
-        <div class="unit-toggle"><button class="unit-btn active" id="btnShowPace" onclick="setPaceDisplay(true)">Pace</button><button class="unit-btn" id="btnShowTime" onclick="setPaceDisplay(false)">Time</button></div>
+        <div><div class="settings-row-label">Display in daily run boxes</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Show pace, total time or both</div></div>
+        <div class="unit-toggle"><button class="unit-btn active" id="btnShowPace" onclick="setRunDisplay('pace')">Pace</button><button class="unit-btn" id="btnShowTime" onclick="setRunDisplay('time')">Time</button><button class="unit-btn" id="btnShowBoth" onclick="setRunDisplay('both')">Both</button></div>
       </div>
       <div class="settings-row">
         <div class="settings-row-label">Distance unit</div>
@@ -917,11 +917,22 @@
     <div class="modal-field">
       <label>Run time (optional)</label>
       <div style="display:flex;align-items:center;gap:8px;">
-        <input type="number" id="inputHours" min="0" max="24" step="1" placeholder="hrs" style="flex:1;" oninput="updatePreview()">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputHours" placeholder="hrs" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
         <span style="font-size:18px;color:var(--text-muted);">:</span>
-        <input type="number" id="inputMinutes" min="0" max="59" step="1" placeholder="min" style="flex:1;" oninput="updatePreview()">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputMinutes" placeholder="min" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
+        <span style="font-size:18px;color:var(--text-muted);">:</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputSeconds" placeholder="sec" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
       </div>
-      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;" id="pacePreview"></div>
+    </div>
+    <div class="modal-field">
+      <label>Average pace (optional)</label>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceMin" placeholder="min" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
+        <span style="font-size:18px;color:var(--text-muted);">:</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceSec" placeholder="sec" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
+        <span id="paceUnitLabel" style="flex:1;font-size:14px;color:var(--text-muted);white-space:nowrap;">per mile</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Enter the run time or the pace — the other fills in automatically.</div>
     </div>
     <div class="modal-field">
       <label>Photo from this run (optional)</label>

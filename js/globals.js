@@ -4,7 +4,7 @@ function isAdmin() { return state.user?.email === ADMIN_EMAIL; }
 
 // ===================== STATE =====================
 let state = {
-  user:null, unit:'mi', showGlobe:false, showPace:true,
+  user:null, unit:'mi', showGlobe:false, showPace:true, runDisplay:'pace',
   showUSMap:false, showNAMap:false, showSAMap:false,
   showEUMap:false, showAFMap:false, showASMap:false, showOCMap:false,
   country:null, mapsInitialized:false,

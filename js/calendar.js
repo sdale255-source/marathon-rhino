@@ -68,15 +68,42 @@ function homeCalCell(d,otherMonth){
 }
 
 // ===================== PACE =====================
-function setPaceDisplay(sp){state.showPace=sp;debouncedSaveProfile();document.getElementById('btnShowPace').classList.toggle('active',sp);document.getElementById('btnShowTime').classList.toggle('active',!sp);renderWeek();renderCalendar();renderHomeMonthly();}
+// What the run boxes (week grid + calendars) show under the distance:
+// 'pace', 'time' or 'both' — chosen in Settings.
+function setRunDisplay(mode){
+  if(!['pace','time','both'].includes(mode))return;
+  state.runDisplay=mode;state.showPace=mode!=='time';
+  debouncedSaveProfile();syncRunDisplayUI();
+  renderWeek();renderCalendar();renderHomeMonthly();
+}
+function syncRunDisplayUI(){
+  const m=state.runDisplay||'pace';
+  [['btnShowPace','pace'],['btnShowTime','time'],['btnShowBoth','both']].forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.classList.toggle('active',m===v);});
+}
+// Average pace for a run, e.g. "7:32 /mi" (or /km).
 function calcPace(miles,totalMinutes){
   if(!miles||!totalMinutes||miles<=0||totalMinutes<=0)return null;
-  const dist=state.unit==='km'?miles*1.60934:miles;const pm=totalMinutes/dist;
-  const mn=Math.floor(pm);const sc=Math.round((pm-mn)*60);
+  const dist=state.unit==='km'?miles*1.60934:miles;
+  const ps=Math.round(totalMinutes*60/dist);
+  const mn=Math.floor(ps/60),sc=ps%60;
   return mn+':'+(sc<10?'0':'')+sc+' /'+state.unit;
 }
-function formatTime(tm){if(!tm||tm<=0)return null;const h=Math.floor(tm/60);const m=Math.round(tm%60);return h>0?h+':'+(m<10?'0':'')+m:m+' min';}
-function getRunDisplay(run){if(!run||run.type!=='run')return null;if(!run.minutes)return null;if(state.showPace)return calcPace(run.miles,run.minutes);return formatTime(run.minutes);}
+// Run time: "45 min", "37:40", "1:05" or "1:05:12".
+function formatTime(tm){
+  if(!tm||tm<=0)return null;
+  const t=Math.round(tm*60);const h=Math.floor(t/3600),m=Math.floor((t%3600)/60),s=t%60;
+  const p=n=>(n<10?'0':'')+n;
+  if(h>0)return s?h+':'+p(m)+':'+p(s):h+':'+p(m);
+  return s?m+':'+p(s):m+' min';
+}
+function getRunDisplay(run){
+  if(!run||run.type!=='run'||!run.minutes)return null;
+  const mode=state.runDisplay||(state.showPace===false?'time':'pace');
+  const pace=calcPace(run.miles,run.minutes),time=formatTime(run.minutes);
+  if(mode==='time')return time;
+  if(mode==='both')return [time,pace].filter(Boolean).join('<br>')||null;
+  return pace;
+}
 
 // ===================== RACE HISTORY =====================
 function openAddRaceHistory(){

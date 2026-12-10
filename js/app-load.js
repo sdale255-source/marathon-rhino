@@ -13,6 +13,9 @@ async function loadAndEnterApp(supaUser) {
     state.user.hasSeenWelcome = profile.has_seen_welcome !== false;
     state.unit = profile.unit || 'mi';
     state.showPace = profile.show_pace !== false;
+    // What run boxes show under the distance: 'pace', 'time' or 'both'.
+    // Older profiles only have show_pace, so fall back to that.
+    state.runDisplay = ['pace','time','both'].includes(profile.run_display) ? profile.run_display : (state.showPace ? 'pace' : 'time');
     console.log('LOADING profile maps:', {globe:profile.show_globe, us:profile.show_us_map, oc:profile.show_oc_map, allNull: profile.show_globe==null && profile.show_us_map==null});
     state.showGlobe  = profile.show_globe  != null ? !!profile.show_globe  : false;
     state.showUSMap  = profile.show_us_map != null ? !!profile.show_us_map : false;
@@ -88,7 +91,8 @@ async function saveProfileToDB() {
     name: state.user.name,
     email: state.user.email,
     unit: state.unit,
-    show_pace: state.showPace,
+    show_pace: state.runDisplay !== 'time',
+    run_display: state.runDisplay,
     show_globe: state.showGlobe,
     show_us_map: state.showUSMap,
     show_eu_map: state.showEUMap,
@@ -304,6 +308,7 @@ function syncUnitUI(){
   const mi=document.getElementById('unitMi');const km=document.getElementById('unitKm');const lbl=document.getElementById('distanceLabel');
   if(mi)mi.classList.toggle('active',u==='mi');if(km)km.classList.toggle('active',u==='km');
   if(lbl)lbl.textContent=u==='mi'?'Miles run':'Kilometers run';
+  const pl=document.getElementById('paceUnitLabel');if(pl)pl.textContent=u==='mi'?'per mile':'per km';
 }
 function syncMapDefaults(){if(state.country&&!state.mapsInitialized){applyMapDefaults(state.country);state.mapsInitialized=true;}}
 
@@ -333,6 +338,7 @@ function enterApp(){
   const mEl=document.getElementById('profileMemberSince');if(mEl)mEl.textContent=state.user.joinDate?'Member since '+state.user.joinDate:'';
   // Always start on home page
   showPage('pageHome');
+  syncUnitUI();if(typeof syncRunDisplayUI==='function')syncRunDisplayUI();
   renderWeek();renderCalendar();renderHomeMonthly();renderRaceHistory();
   updateWeeklyTotal();renderStats();renderNews();renderAchievements();updateRaceDisplay();
   updateGlobe();updateUSMap();updateNAMap();updateSAMap();updateEUMap();updateAFMap();updateASMap();updateOCMap();

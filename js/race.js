@@ -176,30 +176,75 @@ function openDayModal(key){
   const mNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   document.getElementById('dayModalTitle').textContent=dNames[d.getDay()]+', '+mNames[d.getMonth()]+' '+d.getDate();
   const run=state.runs[key];
-  document.getElementById('inputMiles').value=(run&&run.type==='run')?run.miles:'';
-  const rm=(run&&run.type==='run'&&run.minutes)?run.minutes:null;
-  document.getElementById('inputHours').value=rm?Math.floor(rm/60):'';
-  document.getElementById('inputMinutes').value=rm?Math.round(rm%60):'';
-  document.getElementById('pacePreview').textContent='';
+  const isRun=run&&run.type==='run';
+  // Distance is stored in miles; show it in the runner's unit
+  document.getElementById('inputMiles').value=isRun?(state.unit==='km'?Math.round(run.miles*1.60934*10)/10:run.miles):'';
+  const sec=(isRun&&run.minutes)?Math.round(run.minutes*60):0;
+  fillDayTime(sec);fillDayPace(0);
+  _dayTimeSource=sec?'time':null;
   document.getElementById('distanceLabel').textContent=state.unit==='mi'?'Miles run':'Kilometers run';
+  const pl=document.getElementById('paceUnitLabel');if(pl)pl.textContent=state.unit==='mi'?'per mile':'per km';
   resetDayPhoto();renderDayPhotoUI();
   updatePreview();openModal('dayModal');
 }
+
+// ===================== RUN TIME <-> PACE =====================
+// The runner fills in either the run time or the average pace, and the other
+// is worked out from the distance and filled in. Whichever one they typed
+// last is kept when the distance changes; the other is recalculated.
+let _dayTimeSource=null; // 'time' | 'pace' | null
+const DAY_TIME_IDS=['inputHours','inputMinutes','inputSeconds'];
+const DAY_PACE_IDS=['inputPaceMin','inputPaceSec'];
+function _dayNum(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)||v<0?0:v;}
+function _dayHasAny(ids){return ids.some(id=>document.getElementById(id).value.trim()!=='');}
+function _pad2(n){return(n<10?'0':'')+n;}
+// Distance as typed, in the runner's unit (mi or km)
+function dayDistance(){const v=parseFloat(document.getElementById('inputMiles').value);return isNaN(v)||v<=0?0:v;}
+function readDayTimeSec(){return Math.round(_dayNum('inputHours')*3600+_dayNum('inputMinutes')*60+_dayNum('inputSeconds'));}
+function readDayPaceSec(){return Math.round(_dayNum('inputPaceMin')*60+_dayNum('inputPaceSec'));}
+function fillDayTime(sec){
+  const [h,m,s]=DAY_TIME_IDS.map(id=>document.getElementById(id));
+  if(!sec||sec<=0){h.value=m.value=s.value='';return;}
+  const hh=Math.floor(sec/3600),mm=Math.floor((sec%3600)/60),ss=sec%60;
+  h.value=hh?hh:'';m.value=hh?_pad2(mm):mm;s.value=_pad2(ss);
+}
+function fillDayPace(sec){
+  const [m,s]=DAY_PACE_IDS.map(id=>document.getElementById(id));
+  if(!sec||sec<=0){m.value=s.value='';return;}
+  m.value=Math.floor(sec/60);s.value=_pad2(sec%60);
+}
+// Recalculates whichever box the runner did NOT type into
+function recalcDayTimePace(){
+  const dist=dayDistance();
+  if(_dayTimeSource==='time'){const t=readDayTimeSec();fillDayPace(dist&&t?Math.round(t/dist):0);}
+  else if(_dayTimeSource==='pace'){const p=readDayPaceSec();fillDayTime(dist&&p?Math.round(p*dist):0);}
+}
+function onDayTimeInput(){
+  _dayTimeSource=_dayHasAny(DAY_TIME_IDS)?'time':null;
+  if(!_dayTimeSource)fillDayPace(0);
+  updatePreview();
+}
+function onDayPaceInput(){
+  _dayTimeSource=_dayHasAny(DAY_PACE_IDS)?'pace':null;
+  if(!_dayTimeSource)fillDayTime(0);
+  updatePreview();
+}
 function updatePreview(){
-  const raw=parseFloat(document.getElementById('inputMiles').value);
-  let miles=isNaN(raw)?0:raw;if(state.unit==='km')miles=miles/1.60934;
-  const hrs=parseFloat(document.getElementById('inputHours').value)||0;const mins=parseFloat(document.getElementById('inputMinutes').value)||0;const tm=hrs*60+mins;
-  const pEl=document.getElementById('pacePreview');
-  if(pEl&&miles>0&&tm>0){const pace=calcPace(miles,tm);const time=formatTime(tm);pEl.textContent=pace?'Pace: '+pace+'  ·  Time: '+time:'';}else if(pEl){pEl.textContent='';}
+  recalcDayTimePace();
+  let miles=dayDistance();if(state.unit==='km')miles=miles/1.60934;
   const prev=document.getElementById('brickPreview');
   if(miles<=0){prev.innerHTML='<span style="font-size:12px;color:var(--text-muted);">Enter distance to preview</span>';return;}
   prev.innerHTML=buildBricks(miles,8,2,15);
 }
 async function saveDay(){
   const raw=parseFloat(document.getElementById('inputMiles').value);if(isNaN(raw)||raw<0)return;
-  let miles=raw;if(state.unit==='km')miles=miles/1.60934;miles=Math.round(miles*10)/10;
-  const hrs=parseFloat(document.getElementById('inputHours').value)||0;const mins=parseFloat(document.getElementById('inputMinutes').value)||0;
-  const totalMinutes=hrs*60+mins||null;
+  let miles=raw;
+  // km are stored as miles to 2 decimals so pace still works out to the second
+  if(state.unit==='km')miles=Math.round(raw/1.60934*100)/100;else miles=Math.round(miles*10)/10;
+  recalcDayTimePace();
+  let totalSec=readDayTimeSec();
+  if(!totalSec&&_dayTimeSource==='pace'&&raw>0)totalSec=Math.round(readDayPaceSec()*raw);
+  const totalMinutes=totalSec>0?totalSec/60:null;
   const key=state.activeDayKey;
   const prev=state.runs[key];
   const prevPhoto=prev&&prev.photoPath?prev.photoPath:null;
