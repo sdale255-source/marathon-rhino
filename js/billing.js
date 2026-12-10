@@ -369,12 +369,29 @@ function applyBillingUI() {
   // Restore + Apple's required subscription terms (iPhone app only)
   show('subNativeExtras', native);
 
-  // Awesome supporter badge on the profile card
+  // Awesome supporter badge on the profile card + the thank-you card on Home
   const supporter = document.getElementById('profileSupporterBadge');
-  if (supporter) {
-    const awesome = state.isSubscribed && state.user && state.user.subscriptionTier === 'platinum';
-    supporter.style.display = awesome ? 'inline-flex' : 'none';
-  }
+  if (supporter) supporter.style.display = isAwesomeSupporter() ? 'inline-flex' : 'none';
+  renderSupporterCard();
+}
+
+// On the Awesome plan: a paying subscriber, or an admin/complimentary account
+// whose profile is set to Awesome.
+function isAwesomeSupporter() {
+  if (!state.user || state.user.subscriptionTier !== 'platinum') return false;
+  return !!state.isSubscribed || isCompAccount() || (typeof isAdmin === 'function' && isAdmin());
+}
+
+// "Awesome supporter" thank-you card on Home, just above My Achievements.
+function renderSupporterCard() {
+  const card = document.getElementById('supporterCard');
+  if (!card) return;
+  const show = isAwesomeSupporter();
+  card.style.display = show ? '' : 'none';
+  if (!show) return;
+  const first = ((state.user && state.user.name) || '').trim().split(/\s+/)[0];
+  const title = document.getElementById('supporterCardTitle');
+  if (title) title.textContent = first ? 'Thank you, ' + first + '!' : 'Thank you!';
 }
 
 (function () {

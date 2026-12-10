@@ -227,6 +227,12 @@
   #pageHome.active { display: flex; flex-direction: column; }
   #pageHome .card { min-width: 0; }
   .m-order-2 { order: 2; }
+  .supporter-card { padding: 0; overflow: hidden; height: 150px; background: #042C53 url('images/awesome-supporter-rhino.jpg') center 62% / cover no-repeat; }
+  .supporter-card-fade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(4,44,83,0.88) 0%, rgba(4,44,83,0.55) 55%, rgba(4,44,83,0) 100%); }
+  .supporter-card-text { position: relative; height: 100%; box-sizing: border-box; padding: 1.1rem 1.25rem; max-width: 72%; display: flex; flex-direction: column; justify-content: center; }
+  .supporter-card-tag { align-self: flex-start; background: #E8720C; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; margin-bottom: 8px; }
+  .supporter-card-title { font-size: 17px; font-weight: 800; color: #fff; margin-bottom: 3px; }
+  .supporter-card-sub { font-size: 12px; color: rgba(255,255,255,0.85); line-height: 1.4; }
   .m-order-3 { order: 3; }
   @media (min-width: 900px) {
     body { background: var(--bg); }
@@ -516,6 +522,16 @@
       <div id="homeMonthStats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1rem;"></div>
       <div class="cal-grid" id="homeCalDowRow"></div>
       <div class="cal-grid" id="homeCalGrid" style="margin-top:4px;"></div>
+    </div>
+
+    <!-- AWESOME SUPPORTER CARD — Awesome plan only; shown by renderSupporterCard() in billing.js -->
+    <div class="card m-order-2 supporter-card" id="supporterCard" style="display:none;">
+      <div class="supporter-card-fade"></div>
+      <div class="supporter-card-text">
+        <span class="supporter-card-tag">&#9733; Awesome supporter</span>
+        <div class="supporter-card-title" id="supporterCardTitle">Thank you!</div>
+        <div class="supporter-card-sub">Your subscription helps protect endangered animals.</div>
+      </div>
     </div>
 
     <div class="card m-order-2">
