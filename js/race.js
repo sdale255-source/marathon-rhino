@@ -249,11 +249,12 @@ async function saveDay(){
   const prev=state.runs[key];
   const prevPhoto=prev&&prev.photoPath?prev.photoPath:null;
   const entry={type:'run',miles,minutes:totalMinutes};
+  // Buttons stay locked until the server answers, so Submit can't be tapped twice.
+  setDaySavingUI(true);
 
   // Upload a newly chosen photo first, so the run row can point to it.
   let newPhotoPath=null;
   if(_dayPhoto.blob){
-    setDaySavingUI(true);
     const b=_dayPhoto.blob;
     const ext=b.type==='image/png'?'png':b.type==='image/heic'?'heic':'jpg';
     const path=`${state.user.id}/runs/${key}_${Date.now()}.${ext}`;
@@ -272,24 +273,51 @@ async function saveDay(){
   else if(_dayPhoto.remove&&prevPhoto)entry.photoPath=null;
   else if(prevPhoto)entry.photoPath=prevPhoto;
 
-  state.runs[key]=entry;
   const saved=await saveRunToDB(key,entry);
-  if(saved){
-    // Clean up the replaced/removed photo (best-effort)
-    if(prevPhoto&&entry.photoPath!==prevPhoto)sbDeleteFile('race-photos',prevPhoto);
-  }else if(newPhotoPath){
-    // The run row didn't save, so the new photo has nothing pointing to it — roll back
-    sbDeleteFile('race-photos',newPhotoPath);
-    if(prevPhoto)entry.photoPath=prevPhoto;else delete entry.photoPath;
-    alert("Your photo couldn't be saved — the run could not be saved to the server. Check your connection and try again.");
+  if(!saved){
+    // Nothing was saved. Leave the day as it was, keep the editor open with
+    // everything still filled in, and tell the runner so they can try again.
+    if(newPhotoPath)sbDeleteFile('race-photos',newPhotoPath); // nothing points to it
+    setDaySavingUI(false);
+    alertDayNotSaved();
+    return;
   }
+  state.runs[key]=entry;
+  // Clean up the replaced/removed photo (best-effort)
+  if(prevPhoto&&entry.photoPath!==prevPhoto)sbDeleteFile('race-photos',prevPhoto);
   setDaySavingUI(false);
   resetDayPhoto();
   closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();syncMapDefaults();updateWeeklyTotal();renderStats();renderAchievements();
   checkForNewAchievements();
 }
-function saveRestDay(){resetDayPhoto();const prev=state.runs[state.activeDayKey];const entry={type:'rest',miles:0};if(prev&&prev.photoPath){entry.photoPath=null;sbDeleteFile('race-photos',prev.photoPath);}state.runs[state.activeDayKey]=entry;saveRunToDB(state.activeDayKey,state.runs[state.activeDayKey]);closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
-function clearDayEntry(){resetDayPhoto();const prev=state.runs[state.activeDayKey];if(prev&&prev.photoPath)sbDeleteFile('race-photos',prev.photoPath);saveRunToDB(state.activeDayKey,null);delete state.runs[state.activeDayKey];closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();}
+async function saveRestDay(){
+  const key=state.activeDayKey;const prev=state.runs[key];
+  const entry={type:'rest',miles:0};
+  if(prev&&prev.photoPath)entry.photoPath=null;
+  setDaySavingUI(true);
+  const saved=await saveRunToDB(key,entry);
+  setDaySavingUI(false);
+  if(!saved){alertDayNotSaved();return;} // the day stays as it was; editor stays open
+  if(prev&&prev.photoPath)sbDeleteFile('race-photos',prev.photoPath);
+  resetDayPhoto();
+  state.runs[key]=entry;
+  closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();
+}
+async function clearDayEntry(){
+  const key=state.activeDayKey;const prev=state.runs[key];
+  setDaySavingUI(true);
+  const saved=await saveRunToDB(key,null);
+  setDaySavingUI(false);
+  if(!saved){alertDayNotSaved();return;} // the day stays as it was; editor stays open
+  if(prev&&prev.photoPath)sbDeleteFile('race-photos',prev.photoPath);
+  resetDayPhoto();
+  delete state.runs[key];
+  closeModal('dayModal');renderWeek();renderCalendar();renderHomeMonthly();renderAchievements();syncMapDefaults();updateWeeklyTotal();renderStats();
+}
+// Shown whenever a day can't be saved to the server (no signal, server busy).
+function alertDayNotSaved(){
+  alert("Couldn't save — check your connection and try again.\n\nNothing has been saved yet, so this day hasn't changed.");
+}
 
 // ===================== DAY PHOTO (one photo per day) =====================
 // A photo chosen in the day editor (camera or photo library) is kept on the

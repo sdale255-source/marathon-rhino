@@ -87,7 +87,7 @@ async function renderAdminArticleList() {
   try {
     const data = await dbSelect('news', 'order=created_at.desc');
     articles = Array.isArray(data) ? data : [];
-  } catch(e) { el.innerHTML = '<p style="color:#e24b4a;font-size:13px;">Error loading articles: '+e.message+'</p>'; return; }
+  } catch(e) { el.innerHTML = '<p style="color:#e24b4a;font-size:13px;">Error loading articles: '+newsText(e.message)+'</p>'; return; }
 
   if (articles.length === 0) {
     el.innerHTML = '<p style="font-size:13px;color:var(--text-muted);font-style:italic;">No articles yet.</p>';
@@ -96,10 +96,10 @@ async function renderAdminArticleList() {
   el.innerHTML = articles.map((a, i) => `
     <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
       <div style="flex:1;">
-        <div style="font-size:13px;font-weight:600;color:var(--text);">${a.title}</div>
-        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${a.source || ''}</div>
+        <div style="font-size:13px;font-weight:600;color:var(--text);">${newsText(a.title)}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${newsText(a.source)}</div>
       </div>
-      <button onclick="adminDeleteArticle('${a.id}')" style="flex-shrink:0;background:none;border:1px solid #e24b4a;color:#e24b4a;border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer;">Delete</button>
+      <button onclick="adminDeleteArticle('${String(a.id).replace(/[^A-Za-z0-9-]/g, '')}')" style="flex-shrink:0;background:none;border:1px solid #e24b4a;color:#e24b4a;border-radius:var(--radius-sm);padding:4px 10px;font-size:12px;cursor:pointer;">Delete</button>
     </div>`).join('');
 }
 

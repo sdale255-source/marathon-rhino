@@ -67,12 +67,22 @@ async function sbGetSession() {
     const session = JSON.parse(saved);
     if (session.expires_at && Date.now() / 1000 > session.expires_at - 60) {
       // Refresh token
-      const res = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
-        method: 'POST',
-        headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: session.refresh_token })
-      });
-      if (!res.ok) { localStorage.removeItem('sb_session'); return null; }
+      let res;
+      try {
+        res = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
+          method: 'POST',
+          headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: session.refresh_token })
+        });
+      } catch (netErr) {
+        // No internet: keep the saved login so the user stays signed in and the
+        // app can try again once the signal is back.
+        console.warn('Offline — keeping saved login');
+        _sbToken = session.access_token;
+        return session;
+      }
+      if (isLoginRejected(res.status)) { localStorage.removeItem('sb_session'); return null; }  // login really ended
+      if (!res.ok) { _sbToken = session.access_token; return session; }  // server trouble: keep it
       const refreshed = await res.json();
       if (refreshed?.access_token) {
         const newSession = { ...refreshed, expires_at: Math.floor(Date.now()/1000) + refreshed.expires_in };
@@ -88,6 +98,10 @@ async function sbGetSession() {
     return session;
   } catch(e) { localStorage.removeItem('sb_session'); return null; }
 }
+// True when Supabase has refused a refresh token (the login is over), as
+// opposed to a network or server problem, where the saved login must be kept.
+function isLoginRejected(status) { return status === 400 || status === 401 || status === 403; }
+
 async function sbResetPassword(email, redirectTo) {
   // Tell Supabase where to send the user after they click the reset link.
   // Must also be allow-listed under Auth > URL Configuration > Redirect URLs.
@@ -135,7 +149,13 @@ async function ensureFreshToken() {
       headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: session.refresh_token })
     });
-    if (!res.ok) return; // couldn't refresh — let the caller's own request fail normally
+    if (!res.ok) {
+      // Couldn't refresh — let the caller's own request fail normally. If Supabase
+      // says the login itself has ended (revoked or expired), forget it so the
+      // next app open goes to the login screen instead of failing again.
+      if (isLoginRejected(res.status)) localStorage.removeItem('sb_session');
+      return;
+    }
     const refreshed = await res.json();
     if (refreshed?.access_token) {
       const newSession = { ...refreshed, expires_at: Math.floor(Date.now()/1000) + refreshed.expires_in };

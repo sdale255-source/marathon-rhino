@@ -15,10 +15,27 @@ async function renderNews(){
     // Fall back to hardcoded articles if DB fails
     articles = NEWS_ARTICLES.map(a=>({title:a.title,summary:a.description,source:a.date,url:a.url}));
   }
+  // Article fields are shown as plain text (never as page code), and only
+  // ordinary web links are used, so an article can't run anything in the app.
+  const t = s => newsText(s);
+  const u = (s, fallback) => newsUrl(s) || fallback;
   const feat = articles[0];
   const fEl = document.getElementById('homeFeaturedArticle');
-  if(fEl && feat){ fEl.innerHTML=`<a href="${feat.url||'#'}" target="_blank" style="text-decoration:none;color:inherit;display:block;">${feat.image_url?`<img src="${feat.image_url}" alt="${feat.title}" style="width:100%;height:160px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:10px;" onerror="this.style.display='none'">`:''}<div style="font-size:11px;color:#E8720C;font-weight:600;margin-bottom:4px;">${feat.source||''}</div><div style="font-size:15px;font-weight:700;color:var(--navy-deeper);margin-bottom:6px;line-height:1.4;">${feat.title}</div><div style="font-size:13px;color:var(--text-muted);line-height:1.6;">${feat.summary||''}</div><div style="font-size:13px;color:#E8720C;font-weight:600;margin-top:8px;">${feat.url?'Read article →':''}</div></a>`; }
+  if(fEl && feat){ const img=u(feat.image_url,''); fEl.innerHTML=`<a href="${u(feat.url,'#')}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:block;">${img?`<img src="${img}" alt="${t(feat.title)}" style="width:100%;height:160px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:10px;" onerror="this.style.display='none'">`:''}<div style="font-size:11px;color:#E8720C;font-weight:600;margin-bottom:4px;">${t(feat.source)}</div><div style="font-size:15px;font-weight:700;color:var(--navy-deeper);margin-bottom:6px;line-height:1.4;">${t(feat.title)}</div><div style="font-size:13px;color:var(--text-muted);line-height:1.6;">${t(feat.summary)}</div><div style="font-size:13px;color:#E8720C;font-weight:600;margin-top:8px;">${newsUrl(feat.url)?'Read article →':''}</div></a>`; }
   const lEl = document.getElementById('newsArticleList');
-  if(lEl){ lEl.innerHTML = articles.map((a,i)=>`<a href="${a.url||'#'}" target="_blank" style="text-decoration:none;color:inherit;display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start;">${a.image_url?`<img src="${a.image_url}" alt="${a.title}" style="width:72px;height:72px;object-fit:cover;border-radius:var(--radius-sm);flex-shrink:0;" onerror="this.style.display='none'">`:''}<div style="flex:1;">${i===0?'<span style="font-size:10px;font-weight:700;color:#E8720C;background:#fff3e0;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:4px;">Featured</span>':''}<div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">${a.source||''}</div><div style="font-size:13px;font-weight:600;color:var(--navy-deeper);line-height:1.4;margin-bottom:4px;">${a.title}</div><div style="font-size:12px;color:var(--text-muted);line-height:1.5;">${(a.summary||'').slice(0,100)}...</div></div></a>`).join(''); }
+  if(lEl){ lEl.innerHTML = articles.map((a,i)=>{ const img=u(a.image_url,''); return `<a href="${u(a.url,'#')}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start;">${img?`<img src="${img}" alt="${t(a.title)}" style="width:72px;height:72px;object-fit:cover;border-radius:var(--radius-sm);flex-shrink:0;" onerror="this.style.display='none'">`:''}<div style="flex:1;">${i===0?'<span style="font-size:10px;font-weight:700;color:#E8720C;background:#fff3e0;padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:4px;">Featured</span>':''}<div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">${t(a.source)}</div><div style="font-size:13px;font-weight:600;color:var(--navy-deeper);line-height:1.4;margin-bottom:4px;">${t(a.title)}</div><div style="font-size:12px;color:var(--text-muted);line-height:1.5;">${t(String(a.summary||'').slice(0,100))}...</div></div></a>`; }).join(''); }
+}
+
+// Turns any text into plain, display-only text for use inside HTML.
+function newsText(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+// Returns the link ready for an href/src if it is an ordinary http(s) web
+// address, otherwise '' (blocks javascript: and other non-web links).
+function newsUrl(s){
+  const v = String(s||'').trim();
+  if(!/^https?:\/\//i.test(v)) return '';
+  try { new URL(v); } catch(e){ return ''; }
+  return newsText(v);
 }
 

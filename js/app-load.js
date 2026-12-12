@@ -1,11 +1,35 @@
 // ===================== DATA LOAD =====================
+// Reads one table, trying up to 3 times so a brief signal drop doesn't stop the app opening.
+async function dbSelectWithRetry(table, filters, tries = 3) {
+  let lastErr;
+  for (let i = 0; i < tries; i++) {
+    try { return await dbSelect(table, filters); }
+    catch (e) { lastErr = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+  throw lastErr;
+}
+
 async function loadAndEnterApp(supaUser) {
-  // Load profile
-  let profile = null;
+  // Load the profile, runs and races. If any of them can't be loaded, stop here
+  // and let the caller show "Couldn't load your account — try again". Carrying
+  // on with an empty profile used to let the next settings change save blanks
+  // over the user's real name, country, next race and map choices.
+  let profiles, runsData, racesData;
   try {
-    const profiles = await dbSelect('profiles', 'id=eq.'+supaUser.id);
-    profile = Array.isArray(profiles) ? profiles[0] : profiles;
-  } catch(e) { console.warn('Profile load error:', e); }
+    await ensureFreshToken();
+    [profiles, runsData, racesData] = await Promise.all([
+      dbSelectWithRetry('profiles', 'id=eq.'+supaUser.id),
+      dbSelectWithRetry('runs', 'user_id=eq.'+supaUser.id),
+      dbSelectWithRetry('races', 'user_id=eq.'+supaUser.id+'&order=sort_order.desc'),
+    ]);
+  } catch(e) {
+    console.warn('Data load error:', e);
+    const err = new Error("Couldn't load your account — check your connection and try again.");
+    err.isLoadError = true;
+    throw err;
+  }
+  const profile = Array.isArray(profiles) ? profiles[0] : profiles;
+  state.profileLoaded = true;   // saveProfileToDB() refuses to run until this is set
   if (profile) {
     state.user = { id: supaUser.id, name: profile.name || supaUser.email.split('@')[0], email: supaUser.email, joinDate: profile.join_date };
     // First-login welcome popup: only show when the DB explicitly says "not seen yet".
@@ -52,39 +76,63 @@ async function loadAndEnterApp(supaUser) {
     state.user = { id: supaUser.id, name: supaUser.email.split('@')[0], email: supaUser.email, joinDate: new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}), hasSeenWelcome: false };
   }
 
-  // Load runs
-  try {
-    const runsData = await dbSelect('runs', 'user_id=eq.'+supaUser.id);
-    state.runs = {};
-    if (Array.isArray(runsData)) {
-      runsData.forEach(r => {
-        state.runs[r.date_key] = { type: r.type, miles: r.miles || 0, minutes: r.minutes || null };
-        if (r.photo_path) state.runs[r.date_key].photoPath = r.photo_path; // photo added for that day's run
-      });
-    }
-  } catch(e) { state.runs = {}; console.warn('Runs load error:', e); }
+  // Runs
+  state.runs = {};
+  if (Array.isArray(runsData)) {
+    runsData.forEach(r => {
+      state.runs[r.date_key] = { type: r.type, miles: r.miles || 0, minutes: r.minutes || null };
+      if (r.photo_path) state.runs[r.date_key].photoPath = r.photo_path; // photo added for that day's run
+    });
+  }
 
-  // Load races
-  try {
-    const racesData = await dbSelect('races', 'user_id=eq.'+supaUser.id+'&order=sort_order.desc');
-    state.raceHistory = [];
-    if (Array.isArray(racesData)) {
-      state.raceHistory = racesData.map(r => ({
-        id: r.id, name: r.name, location: r.location || '',
-        date: r.date || '', time: r.finish_time || '',
-        raceType: r.race_type || 'marathon',
-        lat: r.lat || null, lng: r.lng || null,
-        photos: r.photos || []
-      }));
-    }
-  } catch(e) { state.raceHistory = []; console.warn('Races load error:', e); }
+  // Races
+  state.raceHistory = [];
+  if (Array.isArray(racesData)) {
+    state.raceHistory = racesData.map(r => ({
+      id: r.id, name: r.name, location: r.location || '',
+      date: r.date || '', time: r.finish_time || '',
+      raceType: r.race_type || 'marathon',
+      lat: r.lat || null, lng: r.lng || null,
+      photos: r.photos || []
+    }));
+  }
 
   enterApp();
+}
+
+// Shown on app open when the user's data couldn't be loaded (no signal, server
+// busy). Their saved login is kept, so "Try again" picks up where they left off.
+function showLoadErrorScreen() {
+  const ls = document.getElementById('loadingScreen');
+  if (!ls) return;
+  const ap = document.getElementById('authPage'); if (ap) ap.style.display = 'none';
+  ls.style.display = 'flex';
+  const spinner = ls.querySelector('div[style*="animation"]'); if (spinner) spinner.style.display = 'none';
+  let box = document.getElementById('loadErrorBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'loadErrorBox';
+    box.style.cssText = 'margin-top:20px;max-width:320px;padding:0 24px;text-align:center;color:#fff;font-size:15px;line-height:1.5;';
+    ls.appendChild(box);
+  }
+  const offline = navigator.onLine === false;
+  box.innerHTML =
+    '<p style="margin:0 0 18px;">' + (offline
+      ? "You're offline. Connect to the internet to load your runs."
+      : "Couldn't load your account. Check your connection and try again.") + '</p>' +
+    '<button type="button" id="loadRetryBtn" style="border:0;border-radius:999px;background:#E8720C;color:#fff;font:inherit;font-weight:800;padding:12px 28px;cursor:pointer;">Try again</button>' +
+    '<div><button type="button" id="loadLogoutBtn" style="margin-top:16px;background:none;border:0;color:rgba(255,255,255,0.75);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;">Log out</button></div>';
+  document.getElementById('loadRetryBtn').onclick = () => location.reload();
+  document.getElementById('loadLogoutBtn').onclick = async () => { try { await sbSignOut(); } catch (e) {} location.reload(); };
+  // Try again by itself as soon as the phone is back online.
+  if (offline) window.addEventListener('online', () => location.reload(), { once: true });
 }
 
 // ===================== DATA SAVE =====================
 async function saveProfileToDB() {
   if (!state.user?.id) return;
+  // Never save before the real profile has been loaded — that would overwrite it with blanks.
+  if (!state.profileLoaded) { console.warn('Profile save skipped: profile not loaded'); return; }
   console.log('SAVING maps:', {globe:state.showGlobe, us:state.showUSMap, eu:state.showEUMap, na:state.showNAMap, sa:state.showSAMap, af:state.showAFMap, as:state.showASMap, oc:state.showOCMap});
   try { await dbUpsert('profiles', {
     id: state.user.id,
@@ -111,12 +159,20 @@ async function saveProfileToDB() {
 }
 const debouncedSaveProfile = debounce(saveProfileToDB, 1000);
 
+const SAVE_TIMEOUT_MS = 20000;
+// Rejects if the promise hasn't settled within ms (the request itself may still finish).
+function withTimeout(promise, ms) {
+  let t;
+  return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('Timed out')), ms); })])
+    .finally(() => clearTimeout(t));
+}
+
 // Returns true if the save worked, false if it failed (never throws).
 async function saveRunToDB(dateKey, run) {
   if (!state.user?.id) return false;
   try {
     if (!run) {
-      await dbDelete('runs', 'user_id=eq.'+state.user.id+'&date_key=eq.'+encodeURIComponent(dateKey));
+      await withTimeout(dbDelete('runs', 'user_id=eq.'+state.user.id+'&date_key=eq.'+encodeURIComponent(dateKey)), SAVE_TIMEOUT_MS);
     } else {
       console.log('saveRunToDB', dateKey, 'token:', _sbToken ? 'present' : 'MISSING');
       await ensureFreshToken();
@@ -128,12 +184,20 @@ async function saveRunToDB(dateKey, run) {
       // Only send photo_path when this run has (or is clearing) a photo, so runs
       // without photos save exactly as before.
       if (run.photoPath !== undefined) body.photo_path = run.photoPath || null;
-      const res = await fetch(SB_URL + '/rest/v1/runs?on_conflict=user_id,date_key', {
-        method: 'POST',
-        headers: dbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify(body)
-      });
-      const text = await res.text();
+      // Give up after SAVE_TIMEOUT_MS so a dead connection can't leave the
+      // day editor stuck on "Saving…".
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), SAVE_TIMEOUT_MS);
+      let res, text;
+      try {
+        res = await fetch(SB_URL + '/rest/v1/runs?on_conflict=user_id,date_key', {
+          method: 'POST',
+          headers: dbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+        text = await res.text();
+      } finally { clearTimeout(timer); }
       console.log('saveRunToDB response', res.status, text.slice(0,100));
       if (!res.ok) { console.error('Run save error:', res.status, text); return false; }
     }
@@ -273,17 +337,16 @@ document.addEventListener('DOMContentLoaded', async function checkSession() {
     if (handleRecoveryFlow()) return;
     const session = await sbGetSession();
     if (session?.user) {
-      document.getElementById('loadingScreen').style.display = 'none';
       await loadAndEnterApp(session.user);
+      document.getElementById('loadingScreen').style.display = 'none';
     } else {
       document.getElementById('loadingScreen').style.display = 'none';
       document.getElementById('authPage').style.display = 'flex';
     }
   } catch(e) {
-    localStorage.removeItem('sb_session');
+    // Keep the saved login: a failed load is usually just a weak signal.
     console.warn('Session check failed:', e);
-    document.getElementById('loadingScreen').style.display = 'none';
-    document.getElementById('authPage').style.display = 'flex';
+    showLoadErrorScreen();
   }
 });
 const COUNTRY_MAP_DEFAULTS={
@@ -313,6 +376,8 @@ function syncUnitUI(){
 function syncMapDefaults(){if(state.country&&!state.mapsInitialized){applyMapDefaults(state.country);state.mapsInitialized=true;}}
 
 function enterApp(){
+  // The loading spinner stays up while data loads (see checkSession); hide it now.
+  const loading = document.getElementById('loadingScreen'); if (loading) loading.style.display = 'none';
   // Splash: show the animated rhino (transparent APNG) briefly, then dismiss.
   // APNG is an image, so there's no 'ended' event — we cap the display time.
   var splash = document.getElementById('splash');
