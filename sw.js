@@ -4,9 +4,10 @@
 //   • Pages, scripts, styles and images from this site: always try the network
 //     first, so people get the newest version whenever they're online. A copy
 //     of each file is kept, and that copy is used when there's no signal (or
-//     the signal is so weak a page takes longer than a few seconds to load).
-//   • Map and font libraries from their CDNs: their web addresses include a
-//     version number, so the saved copy is used straight away.
+//     the signal is so weak a file takes longer than a few seconds to arrive;
+//     the fresh copy still downloads in the background for next time).
+//   • Map and font libraries and map outline files from their CDNs: their web
+//     addresses include a version number, so the saved copy is used straight away.
 //   • Race photos (private Supabase bucket): saved on the device the first
 //     time they're viewed and shown from that copy afterwards, so each photo
 //     downloads once instead of on every app load. A photo never changes
@@ -37,10 +38,12 @@ const IMAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // before every file has been visited once.
 const PRECACHE = ['/marathon_rhino.html', '/manifest.json', '/icons/icon-192.png'];
 
-const CDN_HOSTS = ['cdnjs.cloudflare.com', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['cdnjs.cloudflare.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
-// How long to wait for the network before using the saved copy of a page.
+// How long to wait for the network before using the saved copy of a page,
+// and of the app's scripts, styles and images.
 const PAGE_TIMEOUT_MS = 4000;
+const ASSET_TIMEOUT_MS = 5000;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -68,7 +71,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.endsWith('/sw.js')) return;
-    event.respondWith(networkFirst(req, req.mode === 'navigate' ? PAGE_TIMEOUT_MS : 0));
+    event.respondWith(networkFirst(req, req.mode === 'navigate' ? PAGE_TIMEOUT_MS : ASSET_TIMEOUT_MS));
     return;
   }
   if (CDN_HOSTS.includes(url.hostname)) {
@@ -99,7 +102,7 @@ async function networkFirst(req, timeoutMs) {
 
   try {
     if (!timeoutMs) return await network;
-    // Weak signal: if the page hasn't arrived in time and we have a copy, use it.
+    // Weak signal: if the file hasn't arrived in time and we have a copy, use it.
     const timedOut = new Promise((resolve) => setTimeout(() => resolve('timeout'), timeoutMs));
     const first = await Promise.race([network, timedOut]);
     if (first !== 'timeout') return first;

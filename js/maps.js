@@ -1,3 +1,15 @@
+// Map outline files are downloaded only when a map that needs them is shown,
+// and only once even if several maps ask at the same time.
+const _atlasLoads = {};
+function loadAtlas(url) {
+  if (!_atlasLoads[url]) {
+    _atlasLoads[url] = fetch(url)
+      .then(r => { if (!r.ok) throw new Error('Map data ' + r.status); return r.json(); })
+      .catch(e => { delete _atlasLoads[url]; throw e; });   // allow a retry later
+  }
+  return _atlasLoads[url];
+}
+
 // ===================== MAPS =====================
 // ===================== GEOCODING =====================
 async function geocodeLocation(location, raceName) {
@@ -32,7 +44,7 @@ const MARATHON_DB={
   "Hartford Marathon":{lat:41.7637,lng:-72.6851},"Hartford":{lat:41.7637,lng:-72.6851},
   "New Haven Marathon":{lat:41.3083,lng:-72.9279},"New Haven":{lat:41.3083,lng:-72.9279},
   "Providence Marathon":{lat:41.8240,lng:-71.4128},"Providence":{lat:41.8240,lng:-71.4128},
-  "Portland Marathon":{lat:43.6591,lng:-70.2568},"Portland ME":{lat:43.6591,lng:-70.2568},
+  "Maine Marathon":{lat:43.6591,lng:-70.2568},"Portland ME":{lat:43.6591,lng:-70.2568},
   "Burlington Marathon":{lat:44.4759,lng:-73.2121},"Burlington VT":{lat:44.4759,lng:-73.2121},
   "Albany Marathon":{lat:42.6526,lng:-73.7562},"Albany":{lat:42.6526,lng:-73.7562},
   "Syracuse Marathon":{lat:43.0481,lng:-76.1474},"Syracuse":{lat:43.0481,lng:-76.1474},
@@ -140,7 +152,7 @@ function updateGlobe(){
   globe.pins=pins;globe.pinsDirty=true;card.style.display=state.showGlobe?'block':'none';if(!state.showGlobe)return;
   // Start centred on the first race (degrees; tilt halfway toward its latitude)
   if(pins.length>0&&!globe.dragging){stopGlobeInertia();globe.rotY=-pins[0].lng;globe.rotX=pins[0].lat*0.5;}
-  if(pinList)pinList.innerHTML=pins.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${p.name||p.location}</span>`).join('');
+  if(pinList)pinList.innerHTML=pins.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${escHtml(p.name||p.location)}</span>`).join('');
   if(globe.ready){scheduleGlobeDraw();}else{setTimeout(initGlobe,50);}
 }
 
@@ -163,7 +175,7 @@ function initGlobe(){
     drawGlobeSVG();
   };
   if(window.globeAtlas){initData(window.globeAtlas);}
-  else{fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r=>r.json()).then(world=>{window.globeAtlas=world;initData(world);}).catch(()=>{globe.loading=false;});}
+  else{loadAtlas('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world=>{window.globeAtlas=world;initData(world);}).catch(()=>{globe.loading=false;});}
 }
 
 function attachGlobeControls(svg){
@@ -267,7 +279,7 @@ function makeMap(canvasId,center,scale,hRatio,pinFilter){
   const W=canvas.parentElement.offsetWidth||340;canvas.width=W;canvas.height=Math.round(W*hRatio);const H=canvas.height;
   const ctx=canvas.getContext('2d');
   if(!window.d3||!window.topojson){ctx.fillStyle='#E6F1FB';ctx.fillRect(0,0,W,H);setTimeout(()=>makeMap(canvasId,center,scale,hRatio,pinFilter),600);return;}
-  if(!window.worldAtlas){fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r=>r.json()).then(world=>{window.worldAtlas=world;makeMap(canvasId,center,scale,hRatio,pinFilter);}).catch(()=>{});return;}
+  if(!window.worldAtlas){loadAtlas('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(world=>{window.worldAtlas=world;makeMap(canvasId,center,scale,hRatio,pinFilter);}).catch(()=>{});return;}
   const world=window.worldAtlas;const countries=topojson.feature(world,world.objects.countries);const borders=topojson.mesh(world,world.objects.countries,(a,b)=>a!==b);
   const proj=d3.geoMercator().center(center).scale(W*scale).translate([W/2,H/2]);const path=d3.geoPath(proj,ctx);
   ctx.fillStyle='#E6F1FB';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
@@ -280,7 +292,7 @@ function makeMapUpdate(cardId,pinListId,stateKey,drawFn,pinFilter){
   const card=document.getElementById(cardId);const pinList=document.getElementById(pinListId);if(!card)return;
   card.style.display=state[stateKey]?'block':'none';if(!state[stateKey])return;
   const races=globe.pins.filter(pinFilter);
-  if(pinList)pinList.innerHTML=races.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${p.name||p.location}</span>`).join('');
+  if(pinList)pinList.innerHTML=races.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${escHtml(p.name||p.location)}</span>`).join('');
   setTimeout(drawFn,50);
 }
 const filters={na:p=>p.lng>=-168&&p.lng<=-52&&p.lat>=7&&p.lat<=84,sa:p=>p.lng>=-82&&p.lng<=-34&&p.lat>=-56&&p.lat<=13,eu:p=>p.lng>=-25&&p.lng<=45&&p.lat>=34&&p.lat<=72,af:p=>p.lng>=-18&&p.lng<=52&&p.lat>=-35&&p.lat<=38,as:p=>p.lng>=25&&p.lng<=145&&p.lat>=-10&&p.lat<=75,oc:p=>p.lng>=110&&p.lng<=180&&p.lat>=-50&&p.lat<=10};
@@ -288,7 +300,7 @@ function drawUSMap(){
   const canvas=document.getElementById('usMapCanvas');if(!canvas)return;
   const W=canvas.parentElement.offsetWidth||340;canvas.width=W;canvas.height=Math.round(W*0.62);const H=canvas.height;const ctx=canvas.getContext('2d');
   if(!window.d3||!window.topojson){ctx.fillStyle='#E6F1FB';ctx.fillRect(0,0,W,H);setTimeout(drawUSMap,500);return;}
-  if(!window.usAtlas){fetch('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(r=>r.json()).then(us=>{window.usAtlas=us;drawUSMap();}).catch(()=>{});return;}
+  if(!window.usAtlas){loadAtlas('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us=>{window.usAtlas=us;drawUSMap();}).catch(()=>{});return;}
   const us=window.usAtlas;const states=topojson.feature(us,us.objects.states);const borders=topojson.mesh(us,us.objects.states,(a,b)=>a!==b);const nation=topojson.feature(us,us.objects.nation);
   const proj=d3.geoAlbersUsa().fitSize([W,H],nation);const path=d3.geoPath(proj,ctx);
   ctx.fillStyle='#E6F1FB';ctx.fillRect(0,0,W,H);ctx.beginPath();path(nation);ctx.fillStyle='#daeaf7';ctx.fill();
@@ -303,7 +315,7 @@ function drawSAMap(){makeMap('saMapCanvas',[-60,-20],0.75,1.1,filters.sa);}
 function drawAFMap(){makeMap('afMapCanvas',[17,2],0.6,1.1,filters.af);}
 function drawASMap(){makeMap('asMapCanvas',[90,35],0.45,0.9,filters.as);}
 function drawOCMap(){makeMap('ocMapCanvas',[145,-28],0.7,0.75,filters.oc);}
-function updateUSMap(){const c=document.getElementById('usMapCard');const pl=document.getElementById('usMapPinList');if(!c)return;const races=globe.pins.filter(p=>p.lng>=-125&&p.lng<=-66&&p.lat>=24&&p.lat<=50);c.style.display=state.showUSMap?'block':'none';if(!state.showUSMap)return;if(pl)pl.innerHTML=races.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${p.name||p.location}</span>`).join('');setTimeout(drawUSMap,50);}
+function updateUSMap(){const c=document.getElementById('usMapCard');const pl=document.getElementById('usMapPinList');if(!c)return;const races=globe.pins.filter(p=>p.lng>=-125&&p.lng<=-66&&p.lat>=24&&p.lat<=50);c.style.display=state.showUSMap?'block':'none';if(!state.showUSMap)return;if(pl)pl.innerHTML=races.map(p=>`<span style="font-size:11px;background:var(--navy-light);color:var(--navy-dark);padding:3px 8px;border-radius:20px;display:flex;align-items:center;gap:4px;"><span style="width:8px;height:8px;border-radius:50%;background:${p.raceType==='half'?'#f5c400':p.raceType==='ultra'?'#185FA5':'#ff3333'};display:inline-block;flex-shrink:0;"></span>${escHtml(p.name||p.location)}</span>`).join('');setTimeout(drawUSMap,50);}
 function updateEUMap(){makeMapUpdate('euMapCard','euMapPinList','showEUMap',drawEUMap,filters.eu);}
 function updateNAMap(){makeMapUpdate('naMapCard','naMapPinList','showNAMap',drawNAMap,filters.na);}
 function updateSAMap(){makeMapUpdate('saMapCard','saMapPinList','showSAMap',drawSAMap,filters.sa);}

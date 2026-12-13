@@ -90,7 +90,7 @@ function updateRaceDisplay(){
   }
   empty.style.display='none';display.style.display='block';
   document.getElementById('dispRaceName').textContent=state.nextRace.name;
-  document.getElementById('dispRaceLocation').innerHTML='📍 '+(state.nextRace.location||'');
+  document.getElementById('dispRaceLocation').textContent='📍 '+(state.nextRace.location||'');
   const rd=new Date(state.nextRace.date+'T00:00:00');
   document.getElementById('dispCountdown').textContent=Math.max(0,daysBetween(today,rd));
   // Show goal time if set
@@ -408,57 +408,4 @@ function setDaySavingUI(saving){
   if(submit)submit.textContent=saving?'Saving…':'Submit';
 }
 
-// ===================== CALENDAR =====================
-function changeMonth(dir){state.calMonth+=dir;if(state.calMonth>11){state.calMonth=0;state.calYear++;}if(state.calMonth<0){state.calMonth=11;state.calYear--;}renderCalendar();}
-function resetCalToToday(){state.calYear=today.getFullYear();state.calMonth=today.getMonth();renderCalendar();}
-function renderCalendar(){
-  const mN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const dows=['M','T','W','T','F','S','S'];const nowMo=today.getMonth(),nowYr=today.getFullYear();
-  [-1,0,1].forEach((offset,idx)=>{
-    let mo=state.calMonth+offset;let yr=state.calYear;
-    if(mo<0){mo=11;yr--;}if(mo>11){mo=0;yr++;}
-    const isCurr=mo===nowMo&&yr===nowYr;
-    document.getElementById('calLabel'+idx).textContent=mN[mo]+' '+yr;
-    const badge=document.getElementById('calCurrentBadge'+idx);if(badge)badge.style.display=isCurr?'inline-block':'none';
-    const card=document.getElementById('calCard'+idx);card.style.border=isCurr?'2px solid #E8720C':'none';
-    document.getElementById('calDow'+idx).innerHTML=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
-    const fl=new Date(yr,mo,1);const ll=new Date(yr,mo+1,0);const sd=(fl.getDay()+6)%7;
-    let cells='';
-    for(let i=0;i<sd;i++)cells+=calCell(new Date(yr,mo,1-(sd-i)),true);
-    for(let i=1;i<=ll.getDate();i++)cells+=calCell(new Date(yr,mo,i),false);
-    const rem=7-((sd+ll.getDate())%7);if(rem<7)for(let i=1;i<=rem;i++)cells+=calCell(new Date(yr,mo+1,i),true);
-    document.getElementById('calGrid'+idx).innerHTML=cells;
-  });
-}
-function calCell(d,otherMonth){
-  const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
-  let inner=`<div class="cal-day-num">${d.getDate()}</div>`;
-  if(run&&run.type==='run'&&run.miles>0){inner+=`<div class="cal-day-miles">${displayDist(run.miles)}</div>`;const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;}
-  else if(run&&run.type==='rest'){inner+=`<div class="cal-day-rest">🌙</div>`;}
-  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')">${inner}</div>`;
-}
-
-// HOME MONTHLY
-function renderHomeMonthly(){
-  const now=new Date();const yr=now.getFullYear();const mo=now.getMonth();
-  const mN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  document.getElementById('homeMonthlabel').textContent=mN[mo]+' training';
-  const fl=new Date(yr,mo,1);const ll=new Date(yr,mo+1,0);let tm=0,rd=0,rsd=0;
-  for(let i=1;i<=ll.getDate();i++){const key=dateKey(new Date(yr,mo,i));const run=state.runs[key];if(run&&run.type==='run'&&run.miles>0){tm+=run.miles;rd++;}else if(run&&run.type==='rest'){rsd++;}}
-  const ds=state.unit==='km'?(tm*1.60934).toFixed(1)+'<span style="font-size:13px;font-weight:700;margin-left:2px;">km</span>':tm.toFixed(1)+'<span style="font-size:13px;font-weight:700;margin-left:2px;">mi</span>';
-  document.getElementById('homeMonthStats').innerHTML=`<div class="stat-card"><div class="stat-card-val" style="color:#E8720C">${ds}</div><div class="stat-card-lbl">Total distance</div></div><div class="stat-card"><div class="stat-card-val">${rd}</div><div class="stat-card-lbl">Run days</div></div><div class="stat-card"><div class="stat-card-val">${rsd}</div><div class="stat-card-lbl">Rest days</div></div>`;
-  const dows=['M','T','W','T','F','S','S'];
-  document.getElementById('homeCalDowRow').innerHTML=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
-  const sd=(fl.getDay()+6)%7;let cells='';
-  for(let i=0;i<sd;i++)cells+=homeCalCell(new Date(yr,mo,1-(sd-i)),true);
-  for(let i=1;i<=ll.getDate();i++)cells+=homeCalCell(new Date(yr,mo,i),false);
-  const rem=7-((sd+ll.getDate())%7);if(rem<7)for(let i=1;i<=rem;i++)cells+=homeCalCell(new Date(yr,mo+1,i),true);
-  document.getElementById('homeCalGrid').innerHTML=cells;
-}
-function homeCalCell(d,otherMonth){
-  const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
-  let inner=`<div class="cal-day-num">${d.getDate()}</div>`;
-  if(run&&run.type==='run'&&run.miles>0){inner+=`<div class="cal-day-miles">${displayDist(run.miles)}</div>`;const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;}
-  else if(run&&run.type==='rest')inner+=`<div class="cal-day-rest">🌙</div>`;
-  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')">${inner}</div>`;
-}
+// The calendar functions live in calendar.js (an older copy here was removed).

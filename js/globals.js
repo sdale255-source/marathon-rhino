@@ -31,6 +31,9 @@ function blurActiveInput() {
   if (el && el !== document.body && typeof el.blur === 'function') el.blur();
 }
 const today=new Date(); today.setHours(0,0,0,0);
+// Turns user-typed text (race names, places, times) into plain display text for
+// use inside HTML, so it can never be treated as page code.
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function getMondayOfWeek(d){const day=d.getDay();const diff=(day+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-diff);mon.setHours(0,0,0,0);return mon;}

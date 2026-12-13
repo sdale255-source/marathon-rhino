@@ -178,12 +178,12 @@ function openEditRaces() {
       const rtc = raceTypeConfig[r.raceType || 'marathon'];
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);">
         <div style="flex:1;">
-          <div style="font-size:14px;font-weight:600;color:var(--text);">${r.name}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${[r.location, dateStr].filter(Boolean).join(' · ')}</div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);">${escHtml(r.name)}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${escHtml([r.location, dateStr].filter(Boolean).join(' · '))}</div>
           <span style="font-size:10px;font-weight:700;color:${rtc.color};background:${rtc.bg};padding:2px 7px;border-radius:20px;display:inline-block;margin-top:3px;">${rtc.label}</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-left:12px;">
-          ${r.time ? `<span style="font-size:13px;font-weight:700;color:var(--navy);">${r.time}</span>` : ''}
+          ${r.time ? `<span style="font-size:13px;font-weight:700;color:var(--navy);">${escHtml(r.time)}</span>` : ''}
           <button onclick="openEditSingleRace(${idx})" style="background:var(--navy-light);border:none;border-radius:var(--radius-sm);padding:7px 12px;font-size:12px;font-weight:600;color:var(--navy);cursor:pointer;">Edit</button>
         </div>
       </div>`;

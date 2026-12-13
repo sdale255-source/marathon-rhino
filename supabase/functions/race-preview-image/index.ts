@@ -1,14 +1,19 @@
 // Supabase Edge Function: race-preview-image
-// Given a race's website URL, returns the site's own link-preview image
+// Given a website URL, returns the site's own link-preview image
 // (its og:image / twitter:image — the picture a site chooses to show when it is
 // shared on Facebook, iMessage, Slack, etc.). The app shows that picture in the
-// "Race website" bubble on the Home page.
+// "Race website" bubble on the Home page, and Admin uses it to fill in the
+// photo for a News article.
 //
 // Browsers can't read other sites' HTML directly (CORS), so this runs on the server.
 // It only ever returns an image URL — it never passes page contents back.
 //
 // Settings: Verify JWT ON — only signed-in app users can call it.
 // Request:  POST { "url": "https://coastguardmarathon.com" }
+//           Add "fallback": true (used for News articles in Admin) to also accept
+//           the page's main photo when the site sets no link-preview image:
+//           the first large picture whose name isn't a logo/icon/flag/sponsor,
+//           preferring one named like a header/hero/banner.
 // Response: { "image": "https://…/hero.jpg" }  or  { "image": null }
 
 const cors = {
@@ -40,7 +45,7 @@ function isPublicHttpUrl(u: URL): boolean {
   return true;
 }
 
-async function fetchHtml(start: string): Promise<{ html: string; finalUrl: string } | null> {
+async function fetchHtml(start: string, wholePage = false): Promise<{ html: string; finalUrl: string } | null> {
   let url = start;
   for (let hop = 0; hop < 4; hop++) {
     const parsed = new URL(url);
@@ -64,7 +69,8 @@ async function fetchHtml(start: string): Promise<{ html: string; finalUrl: strin
     const type = res.headers.get('content-type') || '';
     if (!/html/i.test(type)) { await res.body?.cancel(); return null; }
 
-    // Read at most ~600 KB — the <head> with the meta tags comes first.
+    // Read at most ~600 KB. The <head> with the meta tags comes first, so stop
+    // there unless the page's own photos (in the body) may be needed too.
     const reader = res.body!.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
@@ -74,7 +80,7 @@ async function fetchHtml(start: string): Promise<{ html: string; finalUrl: strin
       chunks.push(value);
       total += value.length;
       const soFar = new TextDecoder().decode(value);
-      if (/<\/head>/i.test(soFar)) break;
+      if (!wholePage && /<\/head>/i.test(soFar)) break;
     }
     await reader.cancel().catch(() => {});
     const buf = new Uint8Array(total);
@@ -113,10 +119,37 @@ function findPreviewImage(html: string): string | null {
   return null;
 }
 
-async function lookup(siteUrl: string): Promise<string | null> {
-  const page = await fetchHtml(siteUrl);
+// Fallback: the page's main photo. Skips tracking pixels, logos, icons, flags,
+// sponsor badges, SVG/GIF and anything marked smaller than 200px.
+const SKIP_IMG = /logo|icon|favicon|flag|sprite|badge|label|sponsor|partner|avatar|pixel|placeholder|spinner|loader|facebook\.com\/tr|\.svg(\?|$)|\.gif(\?|$)|^data:/i;
+const HERO_IMG = /header|hero|banner|cover|featured|slide|splash|masthead/i;
+function findPageImage(html: string): string | null {
+  const bodyStart = html.search(/<body\b/i);
+  const body = bodyStart >= 0 ? html.slice(bodyStart) : html;
+  const candidates: string[] = [];
+  for (const tag of body.match(/<img\b[^>]*>/gi) || []) {
+    let src = attr(tag, 'data-src') || attr(tag, 'data-lazy-src') || attr(tag, 'src') || '';
+    if (!src) {
+      const set = attr(tag, 'srcset') || attr(tag, 'data-srcset');
+      if (set) src = set.split(',')[0].trim().split(/\s+/)[0];
+    }
+    src = src.trim();
+    if (!src || SKIP_IMG.test(src)) continue;
+    const w = parseInt(attr(tag, 'width') || '', 10), h = parseInt(attr(tag, 'height') || '', 10);
+    if ((w && w < 200) || (h && h < 200)) continue;
+    const style = attr(tag, 'style') || '';
+    const sh = style.match(/(?:^|;)\s*(?:height|max-height)\s*:\s*(\d+)px/i);
+    if (sh && parseInt(sh[1], 10) < 200) continue;
+    candidates.push(src);
+    if (candidates.length >= 25) break;
+  }
+  return candidates.find((s) => HERO_IMG.test(s.split('?')[0])) || candidates[0] || null;
+}
+
+async function lookup(siteUrl: string, fallback = false): Promise<string | null> {
+  const page = await fetchHtml(siteUrl, fallback);
   if (!page) return null;
-  const raw = findPreviewImage(page.html);
+  const raw = findPreviewImage(page.html) || (fallback ? findPageImage(page.html) : null);
   if (!raw) return null;
   let img: URL;
   try { img = new URL(raw, page.finalUrl); } catch { return null; }
@@ -137,12 +170,13 @@ Deno.serve(async (req) => {
     try { site = new URL(raw); } catch { return json({ error: 'Invalid url' }, 400); }
     if (!isPublicHttpUrl(site)) return json({ error: 'Invalid url' }, 400);
 
-    const key = site.href;
+    const fallback = body?.fallback === true;
+    const key = (fallback ? 'fb|' : '') + site.href;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_MS) return json({ image: hit.image });
 
     let image: string | null = null;
-    try { image = await lookup(key); } catch (e) { console.warn('preview lookup failed', key, (e as Error).message); }
+    try { image = await lookup(site.href, fallback); } catch (e) { console.warn('preview lookup failed', site.href, (e as Error).message); }
     cache.set(key, { image, at: Date.now() });
     return json({ image });
   } catch (e) {

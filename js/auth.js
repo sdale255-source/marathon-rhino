@@ -120,6 +120,7 @@ async function doSignup() {
     if (!isNativeApp()) {
       try {
         const { url } = await callFn('create-checkout-session', { tier: plan });
+        markCheckoutStarted();   // lets the return from Stripe in while the webhook catches up (billing.js)
         window.location.href = url;
         return;
       } catch (e) {
@@ -160,3 +161,9 @@ async function doLogout() {
   document.getElementById('authPage').style.display='flex';
   document.getElementById('appShell').classList.remove('visible');
 }
+
+// Pressing Enter in the login email or password box logs in, like a normal form.
+['loginEmail', 'loginPassword'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doLogin(); } });
+});

@@ -197,6 +197,23 @@ async function dbSelect(table, filters='') {
   if (!res.ok) throw new Error('dbSelect error ' + res.status + ': ' + text);
   return text ? JSON.parse(text) : [];
 }
+// Reads every matching row, 1,000 at a time (the server returns at most 1,000
+// rows per request). `order` must give a stable order, e.g. 'date_key.asc'.
+async function dbSelectAll(table, filters, order) {
+  const PAGE = 1000;
+  let all = [];
+  for (let offset = 0; ; offset += PAGE) {
+    await ensureFreshToken();
+    const url = SB_URL + '/rest/v1/' + table + '?' + (filters ? filters + '&' : '') +
+      'order=' + order + '&limit=' + PAGE + '&offset=' + offset;
+    const res = await fetch(url, { headers: dbHeaders() });
+    const text = await res.text();
+    if (!res.ok) throw new Error('dbSelect error ' + res.status + ': ' + text);
+    const rows = text ? JSON.parse(text) : [];
+    all = all.concat(rows);
+    if (rows.length < PAGE) return all;
+  }
+}
 async function dbUpsert(table, body) {
   await ensureFreshToken();
   const res = await fetch(SB_URL + '/rest/v1/' + table, {
@@ -300,6 +317,13 @@ function _savePhotoLinks() {
 function clearSavedPhotoLinks() {
   _signedUrlCache = {};
   try { localStorage.removeItem(PHOTO_LINKS_KEY); } catch(e) {}
+  // Also remove the race photos and thumbnails saved on this device, so the next
+  // person to use it can't find them (photos re-download after the next log-in).
+  try {
+    if (window.caches) caches.keys().then(keys => keys
+      .filter(k => k.startsWith('mm-photos-') || k.startsWith('mm-thumbs-'))
+      .forEach(k => caches.delete(k))).catch(() => {});
+  } catch(e) {}
 }
 async function getSignedPhotoUrl(path) {
   if (!path) return '';

@@ -1,9 +1,9 @@
 // ===================== DATA LOAD =====================
-// Reads one table, trying up to 3 times so a brief signal drop doesn't stop the app opening.
-async function dbSelectWithRetry(table, filters, tries = 3) {
+// Runs a read, trying up to 3 times so a brief signal drop doesn't stop the app opening.
+async function withRetry(read, tries = 3) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
-    try { return await dbSelect(table, filters); }
+    try { return await read(); }
     catch (e) { lastErr = e; if (i < tries - 1) await new Promise(r => setTimeout(r, 800 * (i + 1))); }
   }
   throw lastErr;
@@ -18,9 +18,9 @@ async function loadAndEnterApp(supaUser) {
   try {
     await ensureFreshToken();
     [profiles, runsData, racesData] = await Promise.all([
-      dbSelectWithRetry('profiles', 'id=eq.'+supaUser.id),
-      dbSelectWithRetry('runs', 'user_id=eq.'+supaUser.id),
-      dbSelectWithRetry('races', 'user_id=eq.'+supaUser.id+'&order=sort_order.desc'),
+      withRetry(() => dbSelect('profiles', 'id=eq.'+supaUser.id)),
+      withRetry(() => dbSelectAll('runs', 'user_id=eq.'+supaUser.id, 'date_key.asc')),   // every day, not just the first 1,000
+      withRetry(() => dbSelect('races', 'user_id=eq.'+supaUser.id+'&order=sort_order.desc')),
     ]);
   } catch(e) {
     console.warn('Data load error:', e);

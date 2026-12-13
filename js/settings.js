@@ -190,8 +190,8 @@ async function submitDeleteAccount(){
 }
 
 // ===================== PRELOAD & SEED =====================
-fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json').then(r=>r.json()).then(w=>{window.worldAtlas=w;}).catch(()=>{});
-fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r=>r.json()).then(w=>{window.globeAtlas=w;}).catch(()=>{});
-fetch('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(r=>r.json()).then(u=>{window.usAtlas=u;}).catch(()=>{});
+// Map outlines are no longer preloaded here: each map downloads its own file
+// when it's switched on (loadAtlas in maps.js), so people with maps off don't
+// spend about 1 MB of data on every app open.
 
 // Data loaded from Supabase on login

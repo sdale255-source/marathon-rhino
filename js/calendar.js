@@ -179,11 +179,11 @@ function renderRaceHistory(){
     return`<div class="race-item">
       <div class="race-item-header">
         <div class="race-info">
-          <div class="race-item-name">${r.name}</div>
-          <div class="race-item-meta">${[r.location,dateStr].filter(Boolean).join(' · ')}</div>
+          <div class="race-item-name">${escHtml(r.name)}</div>
+          <div class="race-item-meta">${escHtml([r.location,dateStr].filter(Boolean).join(' · '))}</div>
           <span style="font-size:10px;font-weight:700;color:${rtc.color};background:${rtc.bg};padding:2px 7px;border-radius:20px;display:inline-block;margin-top:3px;">${rtc.label}</span>
         </div>
-        ${r.time?`<div class="race-item-time">${r.time}</div>`:''}
+        ${r.time?`<div class="race-item-time">${escHtml(r.time)}</div>`:''}
       </div>
       ${strip}
       <button class="add-photos-btn" onclick="openRacePhotos(${idx})">

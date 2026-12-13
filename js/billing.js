@@ -56,11 +56,24 @@ async function callFn(name, body) {
 }
 
 // ---- Stripe (website only) --------------------------------------------------
+// "?checkout=success" on the return from Stripe briefly lets a new subscriber in
+// while the webhook catches up. It only counts if this device really started a
+// checkout in the last 2 hours, so typing it into the address bar does nothing.
+const CHECKOUT_MARK = 'mr_checkout_started';
+function markCheckoutStarted() { try { localStorage.setItem(CHECKOUT_MARK, String(Date.now())); } catch (e) {} }
+function checkoutJustCompleted() {
+  if (new URLSearchParams(location.search).get('checkout') !== 'success') return false;
+  let t = 0; try { t = Number(localStorage.getItem(CHECKOUT_MARK)) || 0; } catch (e) {}
+  return t > 0 && Date.now() - t < 2 * 60 * 60 * 1000;
+}
+function clearCheckoutMark() { try { localStorage.removeItem(CHECKOUT_MARK); } catch (e) {} }
+
 // Send the user to Stripe's hosted checkout for the chosen plan.
 async function startCheckout(plan) {
   if (isNativeApp()) { showPaywall(plan); return; }   // never Stripe inside the iPhone app
   try {
     const { url } = await callFn('create-checkout-session', { tier: plan });
+    markCheckoutStarted();
     window.location.href = url;
   } catch (e) { alert('Could not start checkout: ' + e.message); }
 }
@@ -448,7 +461,8 @@ async function enforceAccessGate(justPaid) {
       try {
         wireBillingButtons();
         const params = new URLSearchParams(location.search);
-        const success = !isNativeApp() && params.get('checkout') === 'success';
+        const success = !isNativeApp() && checkoutJustCompleted();
+        if (params.has('checkout')) clearCheckoutMark();   // one use only
         await loadSubscription();
         if (success) {
           // The webhook may land a moment after the redirect — poll briefly.
@@ -482,8 +496,7 @@ async function enforceAccessGate(justPaid) {
 // gate simply no-ops and the wrapper above handles it.
 window.addEventListener('pageshow', function () {
   if (isNativeApp()) return;
-  const success = new URLSearchParams(location.search).get('checkout') === 'success';
-  enforceAccessGate(success);
+  enforceAccessGate(checkoutJustCompleted());
 });
 
 // Logging out (or deleting the account, which logs out) must also close the
