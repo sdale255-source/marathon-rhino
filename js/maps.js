@@ -11,7 +11,45 @@ function loadAtlas(url) {
 }
 
 // ===================== MAPS =====================
+// ===================== MAP PROVIDER =====================
+// Street map images (Next Race card) and place lookups (race location -> map
+// pin) come from Geoapify. Its free plan allows paid apps as long as the map
+// shows its credit. The key is meant to be public: restrict it to
+// marathonrhino.run in the Geoapify dashboard. Until a key is set, the app uses
+// OpenStreetMap's free servers, showing the credit their rules require.
+const GEOAPIFY_KEY = '';
+const MAP_CREDIT_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+// Short form of the OpenStreetMap credit (allowed where space is tight) so it fits the small map.
+const MAP_CREDIT_GEOAPIFY = 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> | &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+
+// The street-map image layer for a Leaflet map, with its credit line.
+function streetTileLayer() {
+  if (GEOAPIFY_KEY) {
+    const retina = (window.devicePixelRatio || 1) > 1 ? '@2x' : '';
+    return L.tileLayer('https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}' + retina + '.png?apiKey=' + encodeURIComponent(GEOAPIFY_KEY),
+      { maxZoom: 20, attribution: MAP_CREDIT_GEOAPIFY });
+  }
+  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: MAP_CREDIT_OSM });
+}
+
 // ===================== GEOCODING =====================
+// Looks up one place name; returns {lat, lng} or null.
+async function lookupPlace(query) {
+  if (GEOAPIFY_KEY) {
+    const url = 'https://api.geoapify.com/v1/geocode/search?format=json&limit=1&lang=en&text=' +
+      encodeURIComponent(query) + '&apiKey=' + encodeURIComponent(GEOAPIFY_KEY);
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const hit = data && Array.isArray(data.results) ? data.results[0] : null;
+    return hit && isFinite(hit.lat) && isFinite(hit.lon) ? { lat: Number(hit.lat), lng: Number(hit.lon) } : null;
+  }
+  const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query);
+  const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data && data.length > 0 ? { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) } : null;
+}
 async function geocodeLocation(location, raceName) {
   // Try location field first, then race name
   const queries = [location, raceName].filter(Boolean);
@@ -19,15 +57,8 @@ async function geocodeLocation(location, raceName) {
     try {
       // Clean up query - remove state abbreviations and zip codes for better results
       const cleaned = query.replace(/,?\s*[A-Z]{2}\s*\d{5}(-\d{4})?$/, '').trim();
-      const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(cleaned);
-      const res = await fetch(url, {
-        headers: { 'Accept-Language': 'en', 'User-Agent': 'MarathonRhinoApp/1.0' }
-      });
-      if (!res.ok) continue;
-      const data = await res.json();
-      if (data && data.length > 0) {
-        return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
-      }
+      const found = await lookupPlace(cleaned);
+      if (found) return found;
     } catch(e) { console.warn('Geocode error:', e.message); }
   }
   return null;

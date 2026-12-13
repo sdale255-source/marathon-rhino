@@ -130,8 +130,9 @@ function renderNextRaceMap() {
   // Small delay to ensure the container is visible before initializing
   setTimeout(function() {
     try {
-      _nextRaceMap = L.map('nextRaceMap', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).setView([race.lat, race.lng], 11);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(_nextRaceMap);
+      _nextRaceMap = L.map('nextRaceMap', { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).setView([race.lat, race.lng], 11);
+      _nextRaceMap.attributionControl.setPrefix(false);   // map providers require their credit to show on the map
+      streetTileLayer().addTo(_nextRaceMap);
       // Custom coloured pin marker
       const icon = L.divIcon({
         html: '<div style="width:20px;height:28px;position:relative;"><div style="width:20px;height:20px;background:#E8720C;border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div><div style="width:6px;height:6px;background:#fff;border-radius:50%;position:absolute;top:5px;left:5px;transform:rotate(0deg);"></div></div>',
