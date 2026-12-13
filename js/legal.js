@@ -13,7 +13,7 @@ const LEGAL_CONTACT_EMAIL = 'hello@marathonrhino.run';
 // (after App Store / payment-processing fees, refunds and sales tax).
 const CHARITY_PCT_STANDARD = 50;
 const CHARITY_PCT_AWESOME = 75;
-const LEGAL_UPDATED = 'December 4, 2026';
+const LEGAL_UPDATED = 'December 12, 2026';
 
 const _LH = 'style="font-size:15px;font-weight:700;color:var(--navy);margin:1.2rem 0 0.5rem;"';
 const _LUL = 'style="padding-left:1.2rem;margin:0.5rem 0;"';
@@ -31,7 +31,7 @@ const LEGAL_CONTENT = {
       <p><strong>Account information:</strong> your name, email address, country, and password. Passwords are handled by our authentication provider (Supabase) and are never visible to us.</p>
       <p><strong>Training data you enter or record:</strong> runs (date, distance, time), rest days, race history, finish times, your next race and goal, and app preferences such as units and which maps to show.</p>
       <p><strong>Photos you choose to add:</strong> race photos and run photos you upload are stored in a private storage area that only your account can access.</p>
-      <p><strong>Location:</strong> Marathon Rhino does not use your device's GPS or track your location. If you type a race location (for example "Boston, MA"), that text is sent to OpenStreetMap's geocoding service to place a pin on your race map.</p>
+      <p><strong>Location:</strong> Marathon Rhino does not use your device's GPS or track your location. If you type a race location (for example "Boston, MA"), that text is sent to Geoapify's geocoding service to place a pin on your race map.</p>
       <p><strong>Subscription information:</strong> your plan, subscription status and renewal dates. If you subscribe in the iPhone app, payment is handled entirely by Apple; we receive only your subscription status (via our subscription provider, RevenueCat). If you subscribe on our website, payment is handled by Stripe. We never receive or store your full card number.</p>
       <p><strong>No advertising or analytics trackers:</strong> we do not use advertising identifiers, third-party analytics, or tracking pixels.</p>
 
@@ -51,7 +51,7 @@ const LEGAL_CONTENT = {
         <li><strong>Apple</strong> and <strong>RevenueCat</strong> — in-app subscriptions on iPhone</li>
         <li><strong>Stripe</strong> — subscriptions purchased on our website</li>
         <li><strong>Resend</strong> — delivery of account emails</li>
-        <li><strong>OpenStreetMap</strong> — map tiles and converting race locations into map coordinates</li>
+        <li><strong>Geoapify</strong> — map images and converting race locations into map coordinates (map data © OpenStreetMap contributors)</li>
         <li><strong>Content delivery networks</strong> (Google Fonts, cdnjs, unpkg, jsDelivr) — deliver fonts and map code; like any website, they receive your device's IP address when these files load</li>
       </ul>
 
@@ -139,7 +139,7 @@ const LEGAL_CONTENT = {
       <p>We use <strong>no advertising, tracking, or analytics cookies</strong>.</p>
 
       <h3 ${_LH}>2. Third-Party Services</h3>
-      <p>Map tiles from OpenStreetMap and fonts from Google Fonts are loaded from those providers' servers, which may log standard request information such as your IP address. See openstreetmap.org/copyright and policies.google.com/privacy.</p>
+      <p>Map images from Geoapify and fonts from Google Fonts are loaded from those providers' servers, which may log standard request information such as your IP address. See geoapify.com and policies.google.com/privacy.</p>
 
       <h3 ${_LH}>3. Managing Storage</h3>
       <p>Logging out removes your saved session. You can also clear site data in your browser settings; this signs you out.</p>

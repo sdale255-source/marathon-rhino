@@ -17,7 +17,7 @@ function loadAtlas(url) {
 // shows its credit. The key is meant to be public: restrict it to
 // marathonrhino.run in the Geoapify dashboard. Until a key is set, the app uses
 // OpenStreetMap's free servers, showing the credit their rules require.
-const GEOAPIFY_KEY = '';
+const GEOAPIFY_KEY = '246d814985cd452ca6d9714df1a38856';
 const MAP_CREDIT_OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 // Short form of the OpenStreetMap credit (allowed where space is tight) so it fits the small map.
 const MAP_CREDIT_GEOAPIFY = 'Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> | &copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
