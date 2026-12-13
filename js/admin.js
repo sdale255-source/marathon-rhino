@@ -225,16 +225,29 @@ async function saveEditedRace() {
   const raceType = typeRadio ? typeRadio.value : 'marathon';
   if (!name) return;
   const race = state.raceHistory[idx];
-  const locationChanged = race.location !== location || race.name !== name;
-  race.name = name; race.location = location;
-  race.date = date; race.time = time; race.raceType = raceType;
-  // Re-geocode if location changed
-  if (locationChanged) {
-    const coords = await geocodeLocation(location, name);
-    if (coords) { race.lat = coords.lat; race.lng = coords.lng; }
+  if (!race) return;
+  // Work on a copy; the race on screen only changes once the save has worked.
+  const updated = { ...race, name, location, date, time, raceType };
+  const locationChanged = (race.location || '') !== location;
+  setEditRaceBusy(true);
+  if (locationChanged || race.name !== name) {
+    let coords = null;
+    try { coords = await geocodeLocation(location, name); } catch (e) { console.warn('Geocode error (non-fatal):', e); }
+    if (coords) { updated.lat = coords.lat; updated.lng = coords.lng; }
+    // New place that couldn't be found: drop the old pin rather than leave it in
+    // the wrong place (the maps then fall back to the race directory).
+    else if (locationChanged) { updated.lat = null; updated.lng = null; }
   }
-  // Save to DB
-  await saveRaceToDB(race);
+  try {
+    await saveRaceToDB(updated);
+  } catch (e) {
+    console.error('Race edit save error:', e);
+    setEditRaceBusy(false);
+    alert("Couldn't save your changes — check your connection and try again.\n\nThe race hasn't changed yet.");
+    return; // the editor stays open with the changes still filled in
+  }
+  Object.assign(race, updated);
+  setEditRaceBusy(false);
   closeModal('editSingleRaceModal');
   renderRaceHistory(); renderStats(); renderAchievements();
   updateGlobe(); updateUSMap(); updateNAMap(); updateSAMap();
@@ -244,12 +257,26 @@ async function saveEditedRace() {
 async function deleteRace() {
   const idx = parseInt(document.getElementById('editRaceIdx').value);
   const race = state.raceHistory[idx];
+  if (!race) return;
   if (!confirm(`Delete "${race.name}"? This cannot be undone.`)) return;
-  await deleteRaceFromDB(race.id);
+  setEditRaceBusy(true);
+  const ok = await deleteRaceFromDB(race.id);
+  setEditRaceBusy(false);
+  if (!ok) {
+    alert("Couldn't delete this race — check your connection and try again.");
+    return; // nothing was deleted; the race stays
+  }
+  // The race's photos aren't used anywhere else now: remove them from storage (best-effort).
+  (race.photos || []).forEach(p => { if (typeof p === 'string' && p && !p.startsWith('data:')) sbDeleteFile('race-photos', p); });
   state.raceHistory.splice(idx, 1);
   closeModal('editSingleRaceModal');
   renderRaceHistory(); renderStats(); renderAchievements();
   updateGlobe(); updateUSMap(); updateNAMap(); updateSAMap();
   updateEUMap(); updateAFMap(); updateASMap(); updateOCMap();
+}
+
+// Locks the race editor's buttons while a save or delete is in progress.
+function setEditRaceBusy(busy) {
+  document.querySelectorAll('#editSingleRaceModal button').forEach(b => { b.disabled = busy; b.style.opacity = busy ? '0.6' : ''; });
 }
 

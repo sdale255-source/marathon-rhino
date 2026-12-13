@@ -27,7 +27,7 @@ function goToSignupStep2() {
   if (!email) { err.textContent = 'Please enter your email address.'; err.style.display = 'block'; return; }
   if (!password) { err.textContent = 'Please create a password.'; err.style.display = 'block'; return; }
   if (password !== confirm) { err.textContent = 'Passwords do not match.'; err.style.display = 'block'; return; }
-  if (password.length < 6) { err.textContent = 'Password must be at least 6 characters.'; err.style.display = 'block'; return; }
+  if (password.length < 8) { err.textContent = 'Password must be at least 8 characters.'; err.style.display = 'block'; return; }
   document.getElementById('signupStep1').style.display = 'none';
   document.getElementById('signupStep2').style.display = 'flex';
   selectPlan('standard');
@@ -53,9 +53,14 @@ async function doLogin() {
   try {
     const session = await sbSignIn(email, password);
     _sbToken = session.access_token;
+    const toSave = { ...session, expires_at: Math.floor(Date.now()/1000) + session.expires_in };
     if (keepSignedIn) {
-      const toSave = { ...session, expires_at: Math.floor(Date.now()/1000) + session.expires_in };
       localStorage.setItem('sb_session', JSON.stringify(toSave));
+      _sbMemSession = null;
+    } else {
+      // Not staying signed in: keep the login for this visit only (see db.js)
+      localStorage.removeItem('sb_session');
+      _sbMemSession = toSave;
     }
     await loadAndEnterApp(session.user);
   } catch(e) {
@@ -81,7 +86,7 @@ async function doSignup() {
   if (!email){err.textContent='Please enter your email address.';err.style.display='block';return;}
   if (!password){err.textContent='Please create a password.';err.style.display='block';return;}
   if (password!==confirm){err.textContent='Passwords do not match.';err.style.display='block';return;}
-  if (password.length<6){err.textContent='Password must be at least 6 characters.';err.style.display='block';return;}
+  if (password.length<8){err.textContent='Password must be at least 8 characters.';err.style.display='block';return;}
   // Same fix as doLogin() — see blurActiveInput() in globals.js.
   blurActiveInput();
   if (btn){btn.textContent='Creating account...';btn.disabled=true;}

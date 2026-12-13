@@ -3,6 +3,22 @@ const SB_URL = 'https://ubxifthikgtekxilbswp.supabase.co';
 const SB_KEY = 'sb_publishable_sSZUpk4uUooAoCsnoqdE5Q_RFGTjBCq';
 let _sbToken = null; // set after login
 
+// Where the current login lives: in localStorage when "Keep me signed in" was
+// ticked, otherwise only in memory for this visit (gone when the app closes).
+// Keeping it in memory lets the login be renewed after its first hour, so saves
+// keep working for people who chose not to stay signed in.
+let _sbMemSession = null;
+function readSavedSession() {
+  const saved = localStorage.getItem('sb_session');
+  if (saved) { try { return JSON.parse(saved); } catch (e) {} }
+  return _sbMemSession;
+}
+// Stores a renewed login in the same place the current one lives.
+function writeSession(session) {
+  if (localStorage.getItem('sb_session')) localStorage.setItem('sb_session', JSON.stringify(session));
+  else _sbMemSession = session;
+}
+
 // Core REST helpers
 async function sbFetch(path, method='GET', body=null, token=null) {
   // Always use the most current token
@@ -57,6 +73,7 @@ async function sbSignOut() {
     });
   } catch(e) {}
   _sbToken = null;
+  _sbMemSession = null;
   localStorage.removeItem('sb_session');
   clearSavedPhotoLinks();
 }
@@ -139,10 +156,9 @@ async function ensureFreshToken() {
     if (payload.exp) expMs = payload.exp * 1000;
   } catch(e) { /* couldn't decode — fall through and just try the request as-is */ }
   if (expMs && expMs - Date.now() > 60000) return; // still valid for more than another minute
-  const saved = localStorage.getItem('sb_session');
-  if (!saved) return;
+  const session = readSavedSession();
+  if (!session) return;
   try {
-    const session = JSON.parse(saved);
     if (!session.refresh_token) return;
     const res = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', {
       method: 'POST',
@@ -153,13 +169,13 @@ async function ensureFreshToken() {
       // Couldn't refresh — let the caller's own request fail normally. If Supabase
       // says the login itself has ended (revoked or expired), forget it so the
       // next app open goes to the login screen instead of failing again.
-      if (isLoginRejected(res.status)) localStorage.removeItem('sb_session');
+      if (isLoginRejected(res.status)) { localStorage.removeItem('sb_session'); _sbMemSession = null; }
       return;
     }
     const refreshed = await res.json();
     if (refreshed?.access_token) {
       const newSession = { ...refreshed, expires_at: Math.floor(Date.now()/1000) + refreshed.expires_in };
-      localStorage.setItem('sb_session', JSON.stringify(newSession));
+      writeSession(newSession);
       _sbToken = newSession.access_token;
     }
   } catch(e) { console.warn('Token refresh failed:', e); }

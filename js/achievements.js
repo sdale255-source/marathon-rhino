@@ -1,9 +1,9 @@
 // ===================== ACHIEVEMENTS =====================
 const ACHIEVEMENTS=[
-  {id:'run10mi',label:'10 mile run',desc:'Complete a single run of 10 miles',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/10milerun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&r.miles>=10),count:runs=>countRunsOver(runs,10)},
-  {id:'run20km',label:'20 km run',desc:'Complete a single run of 20 km (12.4 mi)',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/20krun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&r.miles>=12.427),count:runs=>countRunsOver(runs,12.427)},
-  {id:'run20mi',label:'20 mile run',desc:'Complete a single run of 20 miles',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/20milerun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&r.miles>=20),count:runs=>countRunsOver(runs,20)},
-  {id:'run35km',label:'35 km run',desc:'Complete a single run of 35 km (21.7 mi)',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/35krun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&r.miles>=21.748),count:runs=>countRunsOver(runs,21.748)},
+  {id:'run10mi',label:'10 mile run',desc:'Complete a single run of 10 miles',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/10milerun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&meetsDistance(r.miles,10,1)),count:runs=>countRunsOver(runs,10)},
+  {id:'run20km',label:'20 km run',desc:'Complete a single run of 20 km (12.4 mi)',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/20krun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&meetsDistance(r.miles,12.427,1)),count:runs=>countRunsOver(runs,12.427)},
+  {id:'run20mi',label:'20 mile run',desc:'Complete a single run of 20 miles',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/20milerun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&meetsDistance(r.miles,20,1)),count:runs=>countRunsOver(runs,20)},
+  {id:'run35km',label:'35 km run',desc:'Complete a single run of 35 km (21.7 mi)',icon:'🏃',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/35krun.png',check:runs=>Object.values(runs).some(r=>r.type==='run'&&meetsDistance(r.miles,21.748,1)),count:runs=>countRunsOver(runs,21.748)},
   {id:'week30mi',label:'30 miles in a week',desc:'Log 30 miles in a calendar week',icon:'📅',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/30milesinaweek.png',check:runs=>checkWeeklyMiles(runs,30),count:runs=>countWeeksOver(runs,30)},
   {id:'week60km',label:'60 km in a week',desc:'Log 60 km in a calendar week',icon:'📅',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/60kinaweek.png',check:runs=>checkWeeklyMiles(runs,37.282),count:runs=>countWeeksOver(runs,37.282)},
   {id:'week40mi',label:'40 miles in a week',desc:'Log 40 miles in a calendar week',icon:'📅',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/40milesinaweek.png',check:runs=>checkWeeklyMiles(runs,40),count:runs=>countWeeksOver(runs,40)},
@@ -15,14 +15,24 @@ const ACHIEVEMENTS=[
   {id:'month250km',label:'250 km in a month',desc:'Log 250 km in a calendar month',icon:'🗓️',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/250kinamonth.png',check:runs=>checkMonthlyMiles(runs,155.343),count:runs=>countMonthsOver(runs,155.343)},
   {id:'month200mi',label:'200 miles in a month',desc:'Log 200 miles in a calendar month',icon:'🗓️',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/200milesinamonth.png',check:runs=>checkMonthlyMiles(runs,200),count:runs=>countMonthsOver(runs,200)},
 ];
-function checkWeeklyMiles(runs,target){const weeks={};Object.entries(runs).forEach(([key,run])=>{if(run.type!=='run'||!run.miles)return;const d=new Date(key+'T00:00:00');const dow=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-dow);const wk=dateKey(mon);weeks[wk]=(weeks[wk]||0)+run.miles;});return Object.values(weeks).some(t=>t>=target);}
-function checkMonthlyMiles(runs,target){const months={};Object.entries(runs).forEach(([key,run])=>{if(run.type!=='run'||!run.miles)return;const mk=key.slice(0,7);months[mk]=(months[mk]||0)+run.miles;});return Object.values(months).some(t=>t>=target);}
+// Distances are stored in miles and rounded (km entries used to be rounded to
+// 2 decimals), so a run entered as exactly 10 km can be stored a few metres
+// short. Every distance check allows for that rounding: up to 0.005 mi per run.
+// An exact 60 km week then counts, but a week that is genuinely short never does.
+const ROUNDING_SLACK_MI=0.005;
+function meetsDistance(totalMi,targetMi,runCount){return totalMi>=targetMi-ROUNDING_SLACK_MI*Math.max(1,runCount)-1e-9;}
+// Miles and number of runs per period; periodOf(dateKey) names the period.
+function periodTotals(runs,periodOf){const t={};Object.entries(runs).forEach(([key,run])=>{if(!run||run.type!=='run'||!run.miles)return;const k=periodOf(key);if(!t[k])t[k]={mi:0,n:0};t[k].mi+=run.miles;t[k].n++;});return Object.values(t);}
+function mondayKeyOf(key){const d=new Date(key+'T00:00:00');const dow=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-dow);return dateKey(mon);}
+function monthKeyOf(key){return key.slice(0,7);}
+function checkWeeklyMiles(runs,target){return periodTotals(runs,mondayKeyOf).some(p=>meetsDistance(p.mi,target,p.n));}
+function checkMonthlyMiles(runs,target){return periodTotals(runs,monthKeyOf).some(p=>meetsDistance(p.mi,target,p.n));}
 // ---- Repeat-achievement counting: how many times each achievement has been earned ----
 // Single-run achievements: number of run days at/above the distance.
 // Weekly: number of calendar weeks (Mon–Sun) at/above the total. Monthly: number of calendar months.
-function countRunsOver(runs,min){return Object.values(runs).filter(r=>r&&r.type==='run'&&r.miles>=min).length;}
-function countWeeksOver(runs,target){const weeks={};Object.entries(runs).forEach(([key,run])=>{if(!run||run.type!=='run'||!run.miles)return;const d=new Date(key+'T00:00:00');const dow=(d.getDay()+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-dow);const wk=dateKey(mon);weeks[wk]=(weeks[wk]||0)+run.miles;});return Object.values(weeks).filter(t=>t>=target).length;}
-function countMonthsOver(runs,target){const months={};Object.entries(runs).forEach(([key,run])=>{if(!run||run.type!=='run'||!run.miles)return;const mk=key.slice(0,7);months[mk]=(months[mk]||0)+run.miles;});return Object.values(months).filter(t=>t>=target).length;}
+function countRunsOver(runs,min){return Object.values(runs).filter(r=>r&&r.type==='run'&&meetsDistance(r.miles||0,min,1)).length;}
+function countWeeksOver(runs,target){return periodTotals(runs,mondayKeyOf).filter(p=>meetsDistance(p.mi,target,p.n)).length;}
+function countMonthsOver(runs,target){return periodTotals(runs,monthKeyOf).filter(p=>meetsDistance(p.mi,target,p.n)).length;}
 function achievementCountBadge(n){
   // Small dark blue circle, bottom-left of the trophy, showing total times earned (only from the 2nd time on)
   if(!n||n<2)return'';

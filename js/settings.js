@@ -85,7 +85,7 @@ async function submitChangePassword(){
   var nw=(document.getElementById('cpNew').value||'');
   var cf=(document.getElementById('cpConfirm').value||'');
   if(!cur || !nw || !cf){ _cpShowMessage('Please fill in all three fields.', false); return; }
-  if(nw.length < 6){ _cpShowMessage('New password must be at least 6 characters.', false); return; }
+  if(nw.length < 8){ _cpShowMessage('New password must be at least 8 characters.', false); return; }
   if(nw !== cf){ _cpShowMessage('New passwords do not match.', false); return; }
   if(nw === cur){ _cpShowMessage('New password must be different from your current password.', false); return; }
   var email = state.user && state.user.email;
@@ -108,7 +108,7 @@ async function submitChangePassword(){
       _sbToken = session.access_token;
       try{
         var newSession = Object.assign({}, session, { expires_at: Math.floor(Date.now()/1000) + (session.expires_in||3600) });
-        localStorage.setItem('sb_session', JSON.stringify(newSession));
+        writeSession(newSession);   // same place as before: saved only if "Keep me signed in" was ticked
       }catch(e){}
     }
     // 2) Update to the new password

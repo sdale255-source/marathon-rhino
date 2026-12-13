@@ -43,9 +43,10 @@ function toggleGoalInput(noGoal) {
 function calcGoalPace(totalMins, unit) {
   // Marathon = 26.2 miles or 42.195 km
   const dist = unit === 'km' ? 42.195 : 26.2;
-  const paceDecimal = totalMins / dist;
-  const paceMins = Math.floor(paceDecimal);
-  const paceSecs = Math.round((paceDecimal - paceMins) * 60);
+  // Round to whole seconds first, then split, so 10:59.5 shows as 11:00, not 10:60
+  const totalSecs = Math.round(totalMins * 60 / dist);
+  const paceMins = Math.floor(totalSecs / 60);
+  const paceSecs = totalSecs % 60;
   const unitLabel = unit === 'km' ? '/km' : '/mi';
   return `${paceMins}:${paceSecs.toString().padStart(2,'0')} min${unitLabel}`;
 }
@@ -239,8 +240,9 @@ function updatePreview(){
 async function saveDay(){
   const raw=parseFloat(document.getElementById('inputMiles').value);if(isNaN(raw)||raw<0)return;
   let miles=raw;
-  // km are stored as miles to 2 decimals so pace still works out to the second
-  if(state.unit==='km')miles=Math.round(raw/1.60934*100)/100;else miles=Math.round(miles*10)/10;
+  // km are stored as miles to 4 decimals, so 6 x 10 km still adds up to 60.0 km
+  // (2 decimals lost a few metres per run) and pace still works out to the second
+  if(state.unit==='km')miles=Math.round(raw/1.60934*10000)/10000;else miles=Math.round(miles*10)/10;
   recalcDayTimePace();
   let totalSec=readDayTimeSec();
   if(!totalSec&&_dayTimeSource==='pace'&&raw>0)totalSec=Math.round(readDayPaceSec()*raw);

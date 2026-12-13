@@ -128,6 +128,28 @@ function showLoadErrorScreen() {
   if (offline) window.addEventListener('online', () => location.reload(), { once: true });
 }
 
+// ===================== NEW DAY =====================
+// Home Screen apps can stay open in the background for days. When the app comes
+// back on screen on a new day (or midnight passes while it's open), move "today"
+// forward and redraw everything that depends on it: the week grid, race
+// countdown, calendar highlight and monthly totals.
+function refreshTodayIfNewDay() {
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  if (now.getTime() === today.getTime()) return;
+  const calWasOnThisMonth = state.calYear === today.getFullYear() && state.calMonth === today.getMonth();
+  today.setTime(now.getTime());
+  if (!state.user) return;   // not signed in yet: nothing has been drawn
+  if (calWasOnThisMonth) { state.calYear = today.getFullYear(); state.calMonth = today.getMonth(); }
+  try {
+    renderWeek(); renderCalendar(); renderHomeMonthly(); updateRaceDisplay();
+    updateWeeklyTotal(); renderStats(); renderAchievements();
+  } catch (e) { console.warn('New-day refresh failed:', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshTodayIfNewDay(); });
+window.addEventListener('focus', refreshTodayIfNewDay);
+window.addEventListener('pageshow', refreshTodayIfNewDay);
+setInterval(refreshTodayIfNewDay, 60000);
+
 // ===================== DATA SAVE =====================
 async function saveProfileToDB() {
   if (!state.user?.id) return;
@@ -239,9 +261,12 @@ async function saveRaceToDB(race) {
   }
 }
 
+// Returns true if the race is gone from the database, false if the delete failed.
 async function deleteRaceFromDB(raceId) {
-  if (!state.user?.id || !raceId) return;
-  try { await dbDelete('races', 'id=eq.'+raceId); } catch(e) { console.warn('Race delete error:', e); }
+  if (!state.user?.id) return false;
+  if (!raceId) return true;   // never saved, so nothing to delete
+  try { await withTimeout(dbDelete('races', 'id=eq.'+raceId), SAVE_TIMEOUT_MS); return true; }
+  catch(e) { console.warn('Race delete error:', e); return false; }
 }
 
 // ===================== PASSWORD RESET (from email link) =====================
@@ -304,7 +329,7 @@ async function submitResetPassword(){
   var nw = (document.getElementById('rpNew').value || '');
   var cf = (document.getElementById('rpConfirm').value || '');
   if(!nw || !cf){ _rpShowMessage('Please fill in both fields.', false); return; }
-  if(nw.length < 6){ _rpShowMessage('Password must be at least 6 characters.', false); return; }
+  if(nw.length < 8){ _rpShowMessage('Password must be at least 8 characters.', false); return; }
   if(nw !== cf){ _rpShowMessage('Passwords do not match.', false); return; }
   if(!_recoveryToken){ _rpShowMessage('Your reset link is missing or has expired. Please request a new one from the login screen.', false); return; }
   var btn = document.getElementById('rpSubmitBtn');
