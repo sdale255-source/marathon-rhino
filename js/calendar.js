@@ -57,12 +57,19 @@ function renderHomeMonthly(){
   for(let i=0;i<sd;i++)cells+=homeCalCell(new Date(yr,mo,1-(sd-i)),true);
   for(let i=1;i<=ll.getDate();i++)cells+=homeCalCell(new Date(yr,mo,i),false);
   const rem=7-((sd+ll.getDate())%7);if(rem<7)for(let i=1;i<=rem;i++)cells+=homeCalCell(new Date(yr,mo+1,i),true);
-  document.getElementById('homeCalGrid').innerHTML=cells;
+  const homeGrid=document.getElementById('homeCalGrid');
+  homeGrid.innerHTML=cells;
+  hydratePhotoImages(homeGrid); // loads run photo thumbnails (if any)
 }
 function homeCalCell(d,otherMonth){
   const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
   let inner=`<div class="cal-day-num">${d.getDate()}</div>`;
-  if(run&&run.type==='run'&&run.miles>0){inner+=`<div class="cal-day-miles">${displayDist(run.miles)}</div>`;const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;}
+  if(run&&run.type==='run'&&run.miles>0){
+    // Small photo thumbnail beside the distance (same as the Calendar page)
+    const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="Run photo">`:'';
+    inner+=`<div class="cal-day-miles${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;
+    const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;
+  }
   else if(run&&run.type==='rest')inner+=`<div class="cal-day-rest">🌙</div>`;
   return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')">${inner}</div>`;
 }
