@@ -162,13 +162,17 @@ function renderWeek(){
     const d=new Date(mon);d.setDate(mon.getDate()+i);const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
     html+=`<div class="day-box${isToday?' today':''}" onclick="openDayModal('${key}')"><div class="day-name">${dn[i]}</div><div class="day-date">${formatDateShort(d)}</div>`;
     if(run&&run.type==='run'&&run.miles>0){
-      html+=`<div class="miles-label">${displayDist(run.miles)}</div>`;const rd=getRunDisplay(run);if(rd)html+=`<div style="font-size:9px;color:var(--text-muted);margin-bottom:2px;">${rd}</div>`;
+      // Small photo thumbnail beside the distance (same as the calendars)
+      const thumb=run.photoPath?`<img class="week-day-photo" data-photo-path="${run.photoPath}" alt="Run photo">`:'';
+      html+=`<div class="miles-label${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;const rd=getRunDisplay(run);if(rd)html+=`<div style="font-size:9px;color:var(--text-muted);margin-bottom:2px;">${rd}</div>`;
       html+=`<div style="flex:1;display:flex;gap:3px;align-items:flex-end;min-height:70px;">${buildBricks(run.miles,7,2,15)}</div>`;
     }else if(run&&run.type==='rest'){html+=`<div class="rest-area"><span style="font-size:20px;">🌙</span><span>Rest</span></div>`;}
     else{html+=`<div class="empty-area">+</div>`;}
     html+=`</div>`;
   }
-  document.getElementById('weekGrid').innerHTML=html;
+  const weekGrid=document.getElementById('weekGrid');
+  weekGrid.innerHTML=html;
+  hydratePhotoImages(weekGrid); // loads run photo thumbnails (if any)
 }
 
 // ===================== DAY MODAL =====================
