@@ -31,15 +31,18 @@ function renderCalendar(){
 }
 function calCell(d,otherMonth){
   const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
-  let inner=`<div class="cal-day-num">${d.getDate()}</div>`;
+  let inner=`<div class="cal-day-num" aria-hidden="true">${d.getDate()}</div><span class="sr-only">${dayLongDate(d)}${isToday?' (today)':''}: ${run?'':'nothing logged'}</span>`;
   if(run&&run.type==='run'&&run.miles>0){
     // Small photo thumbnail beside the distance (only when a photo was taken on the run)
-    const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="Run photo">`:'';
+    const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="">`:'';
     inner+=`<div class="cal-day-miles${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;
     const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;
+    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">💪</div>`;
+    inner+=daySrExtras(run);
   }
-  else if(run&&run.type==='rest'){inner+=`<div class="cal-day-rest">🌙</div>`;}
-  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')">${inner}</div>`;
+  else if(run&&run.type==='strength'){inner+=`<div class="cal-day-rest" aria-hidden="true">💪</div><span class="sr-only">strength workout</span>`+daySrExtras(run);}
+  else if(run&&run.type==='rest'){inner+=`<div class="cal-day-rest" aria-hidden="true">🌙</div><span class="sr-only">rest day</span>`+daySrExtras(run);}
+  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')" role="button" tabindex="0">${inner}</div>`;
 }
 
 // HOME MONTHLY
@@ -63,15 +66,18 @@ function renderHomeMonthly(){
 }
 function homeCalCell(d,otherMonth){
   const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
-  let inner=`<div class="cal-day-num">${d.getDate()}</div>`;
+  let inner=`<div class="cal-day-num" aria-hidden="true">${d.getDate()}</div><span class="sr-only">${dayLongDate(d)}${isToday?' (today)':''}: ${run?'':'nothing logged'}</span>`;
   if(run&&run.type==='run'&&run.miles>0){
     // Small photo thumbnail beside the distance (same as the Calendar page)
-    const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="Run photo">`:'';
+    const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="">`:'';
     inner+=`<div class="cal-day-miles${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;
     const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;
+    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">💪</div>`;
+    inner+=daySrExtras(run);
   }
-  else if(run&&run.type==='rest')inner+=`<div class="cal-day-rest">🌙</div>`;
-  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')">${inner}</div>`;
+  else if(run&&run.type==='strength')inner+=`<div class="cal-day-rest" aria-hidden="true">💪</div><span class="sr-only">strength workout</span>`+daySrExtras(run);
+  else if(run&&run.type==='rest')inner+=`<div class="cal-day-rest" aria-hidden="true">🌙</div><span class="sr-only">rest day</span>`+daySrExtras(run);
+  return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')" role="button" tabindex="0">${inner}</div>`;
 }
 
 // ===================== PACE =====================
@@ -153,6 +159,7 @@ async function saveRaceHistory(){
   if(saveBtn){saveBtn.textContent='Save race';saveBtn.disabled=false;}
   closeModal('raceHistoryModal');renderRaceHistory();renderHomeMonthly();renderStats();renderAchievements();
   updateGlobe();updateUSMap();updateNAMap();updateSAMap();updateEUMap();updateAFMap();updateASMap();updateOCMap();
+  checkForNewAchievements(); // first marathon, races in 5 states, 2 countries…
 }
 
 function renderRaceHistory(){

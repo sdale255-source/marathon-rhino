@@ -29,9 +29,10 @@ const LEGAL_CONTENT = {
 
       <h3 ${_LH}>1. Data We Collect</h3>
       <p><strong>Account information:</strong> your name, email address, country, and password. Passwords are handled by our authentication provider (Supabase) and are never visible to us.</p>
-      <p><strong>Training data you enter or record:</strong> runs (date, distance, time), rest days, race history, finish times, your next race and goal, and app preferences such as units and which maps to show.</p>
+      <p><strong>Training data you enter or record:</strong> runs (date, distance, time), rest days, strength workouts, how a workout felt and any notes you add, race history, finish times, your next race and goal, and app preferences such as units and which maps to show.</p>
       <p><strong>Photos you choose to add:</strong> race photos and run photos you upload are stored in a private storage area that only your account can access.</p>
-      <p><strong>Location:</strong> Marathon Rhino does not use your device's GPS or track your location. If you type a race location (for example "Boston, MA"), that text is sent to Geoapify's geocoding service to place a pin on your race map.</p>
+      <p><strong>Location:</strong> Marathon Rhino does not use your device's GPS or track your location. If you type a race location (for example "Boston, MA"), that text is sent to Geoapify's geocoding service to place a pin on your race map, and the pin's position is sent to Geoapify to find which state and country the race was in (for race badges).</p>
+      <p><strong>Error reports:</strong> if the app runs into a problem, it sends us a short technical report so we can fix it: the error message, the part of the app you were using, your browser and device type, and your account ID. Reports do not include your password, notes or photos, and are deleted after 90 days.</p>
       <p><strong>Subscription information:</strong> your plan, subscription status and renewal dates. If you subscribe in the iPhone app, payment is handled entirely by Apple; we receive only your subscription status (via our subscription provider, RevenueCat). If you subscribe on our website, payment is handled by Stripe. We never receive or store your full card number.</p>
       <p><strong>No advertising or analytics trackers:</strong> we do not use advertising identifiers, third-party analytics, or tracking pixels.</p>
 
@@ -40,6 +41,7 @@ const LEGAL_CONTENT = {
         <li>To create and secure your account and keep your data synced across your devices</li>
         <li>To show your training history, stats, achievements, and race maps</li>
         <li>To provide your subscription and free trial</li>
+        <li>To find and fix problems in the app, using error reports</li>
         <li>To send account emails you request, such as password resets and sign-up confirmation</li>
       </ul>
       <p>We use your data only to run Marathon Rhino. We do not use it for advertising and we do not sell or rent it to anyone.</p>
@@ -51,7 +53,7 @@ const LEGAL_CONTENT = {
         <li><strong>Apple</strong> and <strong>RevenueCat</strong> — in-app subscriptions on iPhone</li>
         <li><strong>Stripe</strong> — subscriptions purchased on our website</li>
         <li><strong>Resend</strong> — delivery of account emails</li>
-        <li><strong>Geoapify</strong> — map images and converting race locations into map coordinates (map data © OpenStreetMap contributors)</li>
+        <li><strong>Geoapify</strong> — map images, converting race locations into map coordinates, and finding the state and country of a race (map data © OpenStreetMap contributors)</li>
         <li><strong>Content delivery networks</strong> (Google Fonts, cdnjs, unpkg, jsDelivr) — deliver fonts and map code; like any website, they receive your device's IP address when these files load</li>
       </ul>
 
@@ -63,7 +65,7 @@ const LEGAL_CONTENT = {
       <p>Deleting your account cancels any subscription purchased on our website. A subscription purchased through the App Store is billed by Apple, so cancel it in your iPhone's <strong>Settings → [your name] → Subscriptions</strong> to stop future charges.</p>
 
       <h3 ${_LH}>6. Your Rights</h3>
-      <p>Depending on where you live, you may have the right to access, correct, export, or delete your personal data, or to object to how it is processed. You can update most information directly in the app. For anything else, email ${_LMAIL} and we will respond within 30 days.</p>
+      <p>Depending on where you live, you may have the right to access, correct, export, or delete your personal data, or to object to how it is processed. You can update most information directly in the app, and download your runs and races at any time from <strong>Settings → Your data</strong>. For anything else, email ${_LMAIL} and we will respond within 30 days.</p>
 
       <h3 ${_LH}>7. Children's Privacy</h3>
       <p>Marathon Rhino is not directed at anyone under 18, and we do not knowingly collect personal information from people under 18. If you believe someone under 18 has given us personal data, contact us and we will delete it.</p>

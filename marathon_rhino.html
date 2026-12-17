@@ -295,6 +295,59 @@
     #pageCharity > .charity-org a { margin-top: auto; }
     #pageCharity p { font-size: 15px !important; }
   }
+  /* ---- Weekly mileage chart (js/mileage-chart.js) ---- */
+  .mc-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .mc-summary strong { color: var(--text); font-weight: 700; }
+  .mc-wrap { outline: none; }
+  .mc-hit { position: absolute; cursor: pointer; }
+  .mc-tip { display: none; position: absolute; z-index: 5; background: #fff; border: 1px solid rgba(24,95,165,0.2); border-radius: 8px; box-shadow: 0 4px 14px rgba(4,44,83,0.15); padding: 7px 10px; font-size: 12px; color: var(--text-muted); white-space: nowrap; pointer-events: none; }
+  .mc-tip-head { font-size: 11px; font-weight: 700; color: var(--navy-deeper); margin-bottom: 3px; }
+  .mc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+  .mc-tip strong { color: var(--text); }
+  .mc-key { display: inline-block; flex-shrink: 0; }
+  .mc-key-bar { width: 10px; height: 10px; border-radius: 2px; background: #185FA5; }
+  .mc-key-dot { width: 9px; height: 9px; border-radius: 50%; background: #E8720C; }
+  .mc-tip .mc-key { width: 10px; height: 3px; border-radius: 2px; }
+  .mc-legend { display: flex; gap: 16px; font-size: 11px; color: var(--text-muted); margin-top: 8px; }
+  .mc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* ---- Day editor: strength, how it felt, note ---- */
+  .day-extras { display: flex; gap: 1px; font-size: 11px; line-height: 1.2; margin-bottom: 2px; }
+  .day-feel { font-size: 14px; margin-top: 2px; }
+  .cal-day-extra { font-size: 10px; line-height: 1.1; }
+  .field-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+  .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .day-check-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--navy-light); border-radius: var(--radius-sm); }
+  .modal-field .day-check-label { margin: 0; font-size: 14px; font-weight: 600; color: var(--navy-deeper); cursor: pointer; }
+  .modal-field .toggle { display: inline-block; margin: 0; flex-shrink: 0; }
+  .feel-group { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .feel-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; min-height: 58px; background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-family: inherit; }
+  .feel-btn .feel-emoji { font-size: 22px; line-height: 1; }
+  .feel-btn .feel-word { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .feel-btn.selected { border-color: #E8720C; background: #FFF4EA; }
+  .feel-btn.selected .feel-word { color: var(--navy-deeper); }
+  .modal-field textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 16px; font-family: inherit; line-height: 1.4; resize: vertical; outline: none; }
+  .modal-field textarea:focus { border-color: var(--navy); }
+  .day-form-msg { background: #FDECEA; color: #A12622; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; line-height: 1.4; margin-top: 4px; }
+
+  /* ---- Settings: Your data / Admin: app errors ---- */
+  .settings-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .settings-btn { background: var(--navy-light); color: var(--navy); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; font-family: inherit; }
+  .admin-error { border-bottom: 1px solid var(--border); padding: 10px 0; }
+  .admin-error summary { cursor: pointer; list-style: none; }
+  .admin-error summary::-webkit-details-marker { display: none; }
+  .admin-error-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 2px; }
+  .admin-error-msg { font-size: 13px; color: var(--text); font-weight: 600; word-break: break-word; }
+  .admin-error-stack { margin-top: 8px; padding: 10px; background: #f4f6f9; border-radius: 6px; font-size: 11px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; color: #333; max-height: 260px; overflow: auto; }
+
+  /* ---- Accessibility ---- */
+  .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  :focus-visible { outline: 3px solid #042C53; outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+  .modal-sheet:focus, .modal-sheet:focus-visible { outline: none; box-shadow: 0 20px 60px rgba(4,44,83,0.3); }
+  .mc-wrap:focus-visible { outline: 3px solid #042C53; outline-offset: 4px; border-radius: 6px; box-shadow: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
 /* Map provider credit on the small Next Race map: required, but kept compact */
 #nextRaceMap .leaflet-control-attribution{font-size:8px;line-height:1.25;padding:0 3px;background:rgba(255,255,255,0.8);max-width:100%;white-space:normal;}
 #nextRaceMap .leaflet-control-attribution a{color:inherit;}
@@ -313,7 +366,7 @@
   <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 </div>
 
-<div class="auth-wrap" id="authPage" style="display:none;">
+<div class="auth-wrap" id="authPage" style="display:none;" role="main">
   <div class="auth-logo" style="flex-direction:column;align-items:center;gap:6px;margin-bottom:1.5rem;">
     <img src="https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/small/Rhino-sunglasses.png" alt="Marathon Rhino" style="width:130px;height:130px;object-fit:contain;">
     <span style="font-size:28px;font-weight:800;">Marathon Rhino</span>
@@ -464,12 +517,12 @@
 
 <!-- APP -->
 <div class="app" id="appShell">
-  <div class="topbar">
+  <div class="topbar" role="banner">
     <div style="display:flex;flex-direction:column;gap:1px;">
       <div style="display:flex;align-items:center;gap:6px;">
         <img src="https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/small/Rhino-sunglasses.png" alt="Marathon Rhino" style="height:90px;width:90px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));margin-top:12px;margin-bottom:-12px;">
         <div>
-          <div class="topbar-logo">Marathon Rhino</div>
+          <div class="topbar-logo" role="heading" aria-level="1">Marathon Rhino</div>
           <div class="topbar-tagline" style="margin-left:0;color:#E8720C;">Train Awesome. Save Animals.</div>
           <div class="topbar-welcome" id="topbarWelcome" style="margin-left:0;"></div>
         </div>
@@ -484,7 +537,7 @@
          on wide screens they become side-by-side columns. -->
     <div class="home-col home-col-main">
     <div class="card">
-      <div class="card-title">My next race</div>
+      <h2 class="card-title">My next race</h2>
       <div class="race-empty" id="raceEmpty">
         <p style="font-size:19px;font-weight:700;">....start the countdown</p>
         <button class="btn-outline-navy" onclick="openRaceModal()">Enter my next race</button>
@@ -518,11 +571,11 @@
     <div class="card" id="raceWebsiteBubble" style="display:none;"></div>
 
     <!-- LOG TODAY'S RUN CARD -->
-    <div class="card" style="background:linear-gradient(135deg,#E8720C 0%,#c45e08 100%);cursor:pointer;" onclick="openDayModal(dateKey(today))">
+    <div class="card" style="background:linear-gradient(135deg,#E8720C 0%,#c45e08 100%);cursor:pointer;" onclick="openDayModal(dateKey(today))" role="button" tabindex="0">
       <div style="display:flex;align-items:center;justify-content:space-between;">
         <div>
           <div style="font-size:18px;font-weight:800;color:#fff;margin-bottom:4px;">Log today's run</div>
-          <div style="font-size:13px;color:rgba(255,255,255,0.8);">Distance · Time · Photo</div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.8);">Distance · Strength · How it felt</div>
         </div>
         <div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:50%;display:flex;align-items:center;justify-content:center;">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -532,7 +585,7 @@
 
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;">This week</div>
+        <h2 class="card-title" style="margin-bottom:0;">This week</h2>
         <span class="week-link" onclick="showPage('pageCalendar')">Full calendar →</span>
       </div>
       <div class="week-grid" id="weekGrid"></div>
@@ -544,12 +597,23 @@
 
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;" id="homeMonthlabel">This month</div>
+        <h2 class="card-title" style="margin-bottom:0;" id="homeMonthlabel">This month</h2>
         <span class="week-link" onclick="showPage('pageCalendar')">Full calendar →</span>
       </div>
       <div id="homeMonthStats" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:1rem;"></div>
       <div class="cal-grid" id="homeCalDowRow"></div>
       <div class="cal-grid" id="homeCalGrid" style="margin-top:4px;"></div>
+    </div>
+
+    <!-- WEEKLY DISTANCE CHART — drawn by renderMileageChart() in js/mileage-chart.js -->
+    <div class="card" id="mileageChartCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <h2 class="card-title" style="margin-bottom:0;">Weekly distance</h2>
+        <span style="font-size:12px;color:var(--text-muted);">Last 16 weeks</span>
+      </div>
+      <div id="mileageChartSummary" class="mc-summary"></div>
+      <div id="mileageChart"></div>
+      <div id="mileageChartLegend" class="mc-legend" aria-hidden="true"><span><i class="mc-key mc-key-bar"></i>Weekly total</span><span><i class="mc-key mc-key-dot"></i>Longest run</span></div>
     </div>
 
     <!-- AWESOME SUPPORTER CARD — Awesome plan only; shown by renderSupporterCard() in billing.js -->
@@ -564,14 +628,14 @@
 
     <div class="card m-order-2">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;">My Achievements</div>
+        <h2 class="card-title" style="margin-bottom:0;">My Achievements</h2>
         <span class="week-link" onclick="showPage('pageAchievements')">All achievements →</span>
       </div>
       <div id="homeAchievements"></div>
     </div>
     <div class="card m-order-2">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;">Marathon News</div>
+        <h2 class="card-title" style="margin-bottom:0;">Marathon News</h2>
         <span class="week-link" onclick="showPage('pageNews')">All articles →</span>
       </div>
       <div id="homeFeaturedArticle"></div>
@@ -580,11 +644,11 @@
     </div><!-- /home-col-main -->
 
     <div class="home-col home-col-side">
-    <div class="card"><div class="card-title">Personal stats</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="statsGrid"></div></div>
+    <div class="card"><h2 class="card-title">Personal stats</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="statsGrid"></div></div>
 
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <div class="card-title" style="margin-bottom:0;">Race history</div>
+        <h2 class="card-title" style="margin-bottom:0;">Race history</h2>
         <button class="btn-outline-navy" style="padding:6px 12px;font-size:13px;" onclick="openAddRaceHistory()">+ Add race</button>
       </div>
       <div id="homeRaceHistoryList" style="max-height:320px;overflow-y:auto;"></div>
@@ -594,17 +658,17 @@
       </button>
     </div>
 
-    <div class="card" id="usMapCard" style="display:none;"><div class="card-title">My races in the US</div><canvas id="usMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="usMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="euMapCard" style="display:none;"><div class="card-title">My races in Europe</div><canvas id="euMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="euMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="naMapCard" style="display:none;"><div class="card-title">My races in North America</div><canvas id="naMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="naMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="saMapCard" style="display:none;"><div class="card-title">My races in South America</div><canvas id="saMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="saMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="afMapCard" style="display:none;"><div class="card-title">My races in Africa</div><canvas id="afMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="afMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="asMapCard" style="display:none;"><div class="card-title">My races in Asia</div><canvas id="asMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="asMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="ocMapCard" style="display:none;"><div class="card-title">My races in Oceania</div><canvas id="ocMapCanvas" style="width:100%;display:block;border-radius:8px;"></canvas><div id="ocMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
-    <div class="card" id="globeCard" style="display:none;"><div class="card-title">My races on the globe</div><div id="globeContainer" style="width:100%;max-width:340px;margin:0 auto;"><svg id="globeSVG" style="width:100%;cursor:grab;border-radius:50%;display:block;" viewBox="0 0 320 320"></svg></div><p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">Drag to spin the globe</p><div id="globePinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="usMapCard" style="display:none;"><h2 class="card-title">My races in the US</h2><canvas id="usMapCanvas" role="img" aria-label="Map of your races in the US (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="usMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="euMapCard" style="display:none;"><h2 class="card-title">My races in Europe</h2><canvas id="euMapCanvas" role="img" aria-label="Map of your races in Europe (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="euMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="naMapCard" style="display:none;"><h2 class="card-title">My races in North America</h2><canvas id="naMapCanvas" role="img" aria-label="Map of your races in North America (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="naMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="saMapCard" style="display:none;"><h2 class="card-title">My races in South America</h2><canvas id="saMapCanvas" role="img" aria-label="Map of your races in South America (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="saMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="afMapCard" style="display:none;"><h2 class="card-title">My races in Africa</h2><canvas id="afMapCanvas" role="img" aria-label="Map of your races in Africa (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="afMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="asMapCard" style="display:none;"><h2 class="card-title">My races in Asia</h2><canvas id="asMapCanvas" role="img" aria-label="Map of your races in Asia (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="asMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="ocMapCard" style="display:none;"><h2 class="card-title">My races in Oceania</h2><canvas id="ocMapCanvas" role="img" aria-label="Map of your races in Oceania (listed below the map)" style="width:100%;display:block;border-radius:8px;"></canvas><div id="ocMapPinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
+    <div class="card" id="globeCard" style="display:none;"><h2 class="card-title">My races on the globe</h2><div id="globeContainer" style="width:100%;max-width:340px;margin:0 auto;"><svg id="globeSVG" role="img" aria-label="Globe showing your races" style="width:100%;cursor:grab;border-radius:50%;display:block;" viewBox="0 0 320 320"></svg></div><p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">Drag to spin the globe</p><div id="globePinList" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;"></div></div>
 
     <div class="card m-order-3">
-      <div class="card-title">Advice &amp; Recommendations</div>
+      <h2 class="card-title">Advice &amp; Recommendations</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.6;margin-bottom:1rem;">Expert guidance on training, nutrition, injury prevention and more.</p>
       <button class="btn-outline-navy" style="width:100%;" onclick="showPage('pageAdvice')">Read the guide →</button>
     </div>
@@ -628,7 +692,7 @@
   <!-- NEWS PAGE -->
   <div class="page" id="pageNews">
     <button class="back-btn" onclick="showPage('pageHome')">← Back to home</button>
-    <div class="card"><div class="card-title">Marathon News</div><div id="newsArticleList"></div></div>
+    <div class="card"><h2 class="card-title">Marathon News</h2><div id="newsArticleList"></div></div>
   </div>
 
   <!-- ADVICE PAGE -->
@@ -643,14 +707,14 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Training</div>
+      <h2 class="card-title">Training</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin-bottom:12px;">Running marathons is good for you mentally and physically &#x2014; as long as you set reasonable boundaries. We think the process of marathon training has become too complicated. Too much data and too much planning can distract from the joy of regular running.</p>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin-bottom:12px;">The most important variables in your training are simple: how far you run, and how consistently you run. These are the focus of the app. We don&#x2019;t emphasise other data points like heart rate, calories burned, or VO2 max. Those metrics have value &#x2014; especially for elite athletes &#x2014; but they aren&#x2019;t the core of preparation for most runners. Unless you love collecting data, don&#x2019;t worry too much about them.</p>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin:0;">There are thousands of training plans out there, and the internet is full of them. But the best plan is the one that fits your life &#x2014; the one you can actually stick to. Can you only run four days a week? Then four days a week is the ideal plan for you. No time for a long run every single week? Then space them out. It&#x2019;s far more effective to find a rhythm that works for you than to try to replicate someone else&#x2019;s approach.</p>
     </div>
 
     <div class="card">
-      <div class="card-title">A Simple Framework</div>
+      <h2 class="card-title">A Simple Framework</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin-bottom:12px;">If you&#x2019;re looking for a starting point, here&#x2019;s what we think works well for most people: run five days a week, structured roughly like this:</p>
       <div style="background:var(--navy-light);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px;">
         <div style="font-size:13px;color:var(--navy-dark);line-height:1.8;">
@@ -664,17 +728,17 @@
     </div>
 
     <div class="card">
-      <div class="card-title">Rest</div>
+      <h2 class="card-title">Rest</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin:0;">Rest days are essential. They prevent both injury and burnout, and they&#x2019;re a non-negotiable part of any good training plan. We recommend at least one full rest day per week &#x2014; ideally two. Gentle stretching is fine on these days, but keep it light.</p>
     </div>
 
     <div class="card">
-      <div class="card-title">Weight Training</div>
+      <h2 class="card-title">Weight Training</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin:0;">Strength training offers real benefits for runners. We recommend adding a few sessions to your week, but keep it modest &#x2014; 30 minutes, three or four times a week is plenty. Focus on your arms, back, core, ankles, and feet. Building strength in these areas improves stability and helps keep injuries at bay.</p>
     </div>
 
     <div class="card">
-      <div class="card-title">Nutrition</div>
+      <h2 class="card-title">Nutrition</h2>
       <p style="font-size:14px;color:var(--text);line-height:1.7;margin:0;">Nutrition matters for running, but the advice here is even more variable than it is for training plans. Our view: aim for a reasonable, balanced diet &#x2014; which is good for your health in general, not just your running. Try to limit ultra-processed foods and excess alcohol. Beyond that, don&#x2019;t overthink it. Marathon training already takes a significant amount of time and energy; trying to overhaul your diet at the same time adds stress that probably won&#x2019;t move the needle much on race day. Eat well. Eat what you enjoy. Eat what makes sense for your life.</p>
     </div>
   </div>
@@ -756,7 +820,7 @@
 
     <!-- Why these charities -->
     <div class="card charity-wide">
-      <div class="card-title">Why these charities?</div>
+      <h2 class="card-title">Why these charities?</h2>
       <p style="font-size:13px;color:var(--text);line-height:1.7;margin-bottom:10px;">Rhinos need two things to survive: protection from poaching, and wild habitat to live in. Together, Save the Rhino International and the World Land Trust tackle both sides of that equation.</p>
       <p style="font-size:13px;color:var(--text);line-height:1.7;">At The Marathon Rhino Company, we believe that the miles you run can do more than build fitness — they can help build a future where rhinos and thousands of other species still roam free.</p>
     </div>
@@ -841,6 +905,20 @@
       </div>
     </div>
 
+    <!-- YOUR DATA CARD — js/export.js -->
+    <div class="card">
+      <div class="settings-label">Your data</div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Download my runs</div><div class="settings-sub">Every day you've logged, as a spreadsheet file (CSV)</div></div>
+        <button class="settings-btn" onclick="downloadMyData('runs')" aria-label="Download my runs">Download</button>
+      </div>
+      <div class="settings-row" style="border-bottom:none;">
+        <div><div class="settings-row-label">Download my races</div><div class="settings-sub">Your race history, as a spreadsheet file (CSV)</div></div>
+        <button class="settings-btn" onclick="downloadMyData('races')" aria-label="Download my races">Download</button>
+      </div>
+      <div id="exportMsg" role="status" style="display:none;font-size:12px;color:var(--text-muted);padding-top:8px;"></div>
+    </div>
+
     <!-- ACCOUNT CARD -->
     <div class="card">
       <div class="settings-label">Account</div>
@@ -862,7 +940,15 @@
           <div style="font-size:14px;font-weight:800;color:#fff;">Admin Panel</div>
           <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px;">Manage news articles</div>
         </div>
-        <button onclick="openAdminNews()" style="background:#E8720C;color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">Open</button>
+        <button onclick="openAdminNews()" aria-label="Open news manager" style="background:#E8720C;color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">Open</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.15);">
+        <div style="font-size:28px;" aria-hidden="true">🐞</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:800;color:#fff;">App errors</div>
+          <div style="font-size:12px;color:rgba(255,255,255,0.7);margin-top:2px;">Problems reported from people's apps</div>
+        </div>
+        <button onclick="openAdminErrors()" aria-label="View app errors" style="background:#E8720C;color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 16px;font-size:13px;font-weight:700;cursor:pointer;">View</button>
       </div>
     </div>
 
@@ -880,7 +966,7 @@
   </div>
 
   <!-- BOTTOM NAV -->
-  <nav class="bottom-nav">
+  <nav class="bottom-nav" aria-label="Main">
     <button class="nav-btn active" onclick="showPage('pageHome')" id="navHome">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home
     </button>
@@ -955,37 +1041,60 @@
     </div>
     <div class="brick-preview" id="brickPreview"></div>
     <div class="modal-field">
-      <label id="distanceLabel">Miles run</label>
+      <label id="distanceLabel" for="inputMiles">Miles run</label>
       <input type="number" id="inputMiles" min="0" max="30" step="0.1" placeholder="e.g. 6.2" oninput="updatePreview()">
     </div>
     <div class="modal-field">
-      <label>Run time (optional)</label>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputHours" placeholder="hrs" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
-        <span style="font-size:18px;color:var(--text-muted);">:</span>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputMinutes" placeholder="min" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
-        <span style="font-size:18px;color:var(--text-muted);">:</span>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputSeconds" placeholder="sec" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
+      <label id="runTimeLabel">Run time (optional)</label>
+      <div style="display:flex;align-items:center;gap:8px;" role="group" aria-labelledby="runTimeLabel">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputHours" placeholder="hrs" aria-label="Hours" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
+        <span style="font-size:18px;color:var(--text-muted);" aria-hidden="true">:</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputMinutes" placeholder="min" aria-label="Minutes" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
+        <span style="font-size:18px;color:var(--text-muted);" aria-hidden="true">:</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputSeconds" placeholder="sec" aria-label="Seconds" style="flex:1;min-width:0;" oninput="onDayTimeInput()">
       </div>
     </div>
     <div class="modal-field">
-      <label>Average pace (optional)</label>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceMin" placeholder="min" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
-        <span style="font-size:18px;color:var(--text-muted);">:</span>
-        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceSec" placeholder="sec" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
+      <label id="paceLabel">Average pace (optional)</label>
+      <div style="display:flex;align-items:center;gap:8px;" role="group" aria-labelledby="paceLabel">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceMin" placeholder="min" aria-label="Pace, minutes" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
+        <span style="font-size:18px;color:var(--text-muted);" aria-hidden="true">:</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" id="inputPaceSec" placeholder="sec" aria-label="Pace, seconds" style="flex:1;min-width:0;" oninput="onDayPaceInput()">
         <span id="paceUnitLabel" style="flex:1;font-size:14px;color:var(--text-muted);white-space:nowrap;">per mile</span>
       </div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Enter the run time or the pace — the other fills in automatically.</div>
     </div>
     <div class="modal-field">
-      <label>Photo from this run (optional)</label>
+      <div class="day-check-row">
+        <label class="day-check-label" for="inputStrength"><span aria-hidden="true">💪</span> Strength workout today</label>
+        <label class="toggle"><input type="checkbox" id="inputStrength" aria-describedby="strengthHint"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="field-hint" id="strengthHint">Did a run too? Enter its distance above as well. On its own, this logs a strength-only day.</div>
+    </div>
+    <div class="modal-field">
+      <div class="field-label" id="dayFeelLabel">How did it feel? (optional)</div>
+      <div class="feel-group" id="dayFeelGroup" role="radiogroup" aria-labelledby="dayFeelLabel">
+        <button type="button" class="feel-btn" role="radio" aria-checked="false" data-feel="1" onclick="pickDayFeel(1)" onkeydown="feelKeydown(event)"><span class="feel-emoji" aria-hidden="true">😫</span><span class="feel-word">Awful</span></button>
+        <button type="button" class="feel-btn" role="radio" aria-checked="false" data-feel="2" onclick="pickDayFeel(2)" onkeydown="feelKeydown(event)"><span class="feel-emoji" aria-hidden="true">😕</span><span class="feel-word">Tough</span></button>
+        <button type="button" class="feel-btn" role="radio" aria-checked="false" data-feel="3" onclick="pickDayFeel(3)" onkeydown="feelKeydown(event)"><span class="feel-emoji" aria-hidden="true">😐</span><span class="feel-word">OK</span></button>
+        <button type="button" class="feel-btn" role="radio" aria-checked="false" data-feel="4" onclick="pickDayFeel(4)" onkeydown="feelKeydown(event)"><span class="feel-emoji" aria-hidden="true">🙂</span><span class="feel-word">Good</span></button>
+        <button type="button" class="feel-btn" role="radio" aria-checked="false" data-feel="5" onclick="pickDayFeel(5)" onkeydown="feelKeydown(event)"><span class="feel-emoji" aria-hidden="true">😄</span><span class="feel-word">Great</span></button>
+      </div>
+    </div>
+    <div class="modal-field">
+      <label for="inputDayNote">Note (optional)</label>
+      <textarea id="inputDayNote" maxlength="280" rows="2" placeholder="e.g. Hilly route, strong last mile" oninput="updateDayNoteCount()" aria-describedby="dayNoteCount"></textarea>
+      <div class="field-hint" id="dayNoteCount" style="text-align:right;">0 / 280</div>
+    </div>
+    <div class="modal-field">
+      <div class="field-label">Photo from this day (optional)</div>
       <input type="file" id="dayPhotoInput" accept="image/*" style="display:none;" onchange="handleDayPhoto(event)">
       <div style="display:flex;gap:8px;">
         <button type="button" id="dayPhotoBtn" onclick="pickDayPhoto()" style="flex:1;background:var(--navy-light);color:var(--navy);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;">📷 Add a photo</button>
         <button type="button" id="dayPhotoRemoveBtn" onclick="removeDayPhoto()" style="display:none;background:none;color:var(--text-muted);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;">Remove</button>
       </div>
     </div>
+    <div class="day-form-msg" id="dayFormMsg" role="alert" style="display:none;"></div>
     <div class="modal-actions">
       <button class="btn-primary" id="daySubmitBtn" onclick="saveDay()">Submit</button>
       <button class="btn-rest-day" onclick="saveRestDay()">Mark as rest day</button>
@@ -1061,9 +1170,9 @@
 
 <!-- FIRST-LOGIN WELCOME MODAL (shown once per account, see showWelcomeIfNeeded in app-load.js) -->
 <div class="modal-overlay" id="welcomeModal" style="background:rgba(4,44,83,0.7);z-index:300;">
-  <div class="modal-sheet" style="text-align:center;max-width:340px;">
+  <div class="modal-sheet" style="text-align:center;max-width:340px;" aria-labelledby="welcomeTitle">
     <img src="/images/rhino-welcome.webp" onerror="this.onerror=null;this.src='https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/Logo.png';" alt="Marathon Rhino" style="width:200px;max-width:70%;height:auto;display:block;margin:0 auto 10px;">
-    <div style="font-size:26px;font-weight:800;color:var(--navy-deeper);margin-bottom:6px;">Welcome!</div>
+    <div id="welcomeTitle" style="font-size:26px;font-weight:800;color:var(--navy-deeper);margin-bottom:6px;">Welcome!</div>
     <p style="font-size:15px;color:var(--text-muted);line-height:1.55;margin:0 0 1.25rem;">Let's begin your marathon journey &amp; protect the Earth!</p>
     <button class="btn-primary" style="width:100%;font-size:16px;" onclick="closeModal('welcomeModal')">Let's go</button>
   </div>
@@ -1071,7 +1180,7 @@
 
 <!-- ACHIEVEMENT UNLOCK MODAL -->
 <div class="modal-overlay" id="achievementModal" style="background:rgba(4,44,83,0.7);">
-  <div class="modal-sheet" style="text-align:center;max-width:320px;">
+  <div class="modal-sheet" style="text-align:center;max-width:320px;" aria-labelledby="achievementModalTitle" aria-describedby="achievementModalText">
     <div style="font-size:13px;font-weight:700;color:#E8720C;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">🎉 Achievement Unlocked!</div>
     <div id="achievementModalImg" style="height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;"></div>
     <div style="font-size:18px;font-weight:800;color:var(--navy-deeper);margin-bottom:6px;" id="achievementModalTitle"></div>
@@ -1081,6 +1190,26 @@
 </div>
 
 <!-- ADMIN NEWS MODAL -->
+<div class="modal-overlay" id="adminErrorsModal">
+  <div class="modal-sheet" style="max-width:560px;">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:0.75rem;">
+      <div style="font-size:22px;" aria-hidden="true">🐞</div>
+      <div style="flex:1;">
+        <div class="modal-title" style="margin-bottom:0;">App errors</div>
+        <div id="adminErrorCount" style="font-size:11px;color:var(--text-muted);"></div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:8px;">Problems the app ran into on people's phones and computers, newest first. Tap one for the details. Reports are kept for 90 days.</p>
+    <div id="adminErrorList"></div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="renderAdminErrors()">Refresh</button>
+      <button class="btn-rest-day" onclick="clearAdminErrors()">Clear all reports</button>
+      <button class="btn-ghost" onclick="closeModal('adminErrorsModal')">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="adminNewsModal">
   <div class="modal-sheet" style="max-height:90vh;overflow-y:auto;">
     <div class="modal-handle"></div>
@@ -1229,7 +1358,7 @@
 </div>
 
 <div class="modal-overlay" id="photoLightbox" style="background:rgba(0,0,0,0.88);" onclick="closeModal('photoLightbox')">
-  <div style="position:relative;max-width:92vw;max-height:88vh;display:flex;align-items:center;justify-content:center;" onclick="event.stopPropagation()">
+  <div style="position:relative;max-width:92vw;max-height:88vh;display:flex;align-items:center;justify-content:center;" onclick="event.stopPropagation()" aria-label="Photo viewer">
     <!-- Left arrow -->
     <button id="lightboxPrev" onclick="lightboxNav(-1)" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;background:rgba(255,255,255,0.92);border:none;border-radius:50%;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.35);z-index:10;transition:opacity 0.2s;">‹</button>
     <!-- Image -->
@@ -1244,8 +1373,10 @@
     <button id="lightboxDelete" onclick="deleteRacePhotoFromLightbox()" style="position:absolute;bottom:-52px;left:50%;transform:translateX(-50%);background:rgba(220,40,40,0.85);color:#fff;border:none;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:600;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.3);" title="Remove this photo">Remove photo</button>
   </div>
 </div>
+<script src="js/error-report.js" defer></script>
 <script src="js/db.js" defer></script>
 <script src="js/globals.js" defer></script>
+<script src="js/a11y.js" defer></script>
 <script src="js/auth.js" defer></script>
 <script src="js/app-load.js" defer></script>
 <script src="js/race-directory.js" defer></script>
@@ -1253,10 +1384,12 @@
 <script src="js/calendar.js" defer></script>
 <script src="js/news.js" defer></script>
 <script src="js/achievements.js" defer></script>
+<script src="js/mileage-chart.js" defer></script>
 <script src="js/maps.js" defer></script>
 <script src="js/admin.js" defer></script>
 <script src="js/legal.js" defer></script>
 <script src="js/settings.js" defer></script>
+<script src="js/export.js" defer></script>
 <script src="js/billing.js" defer></script>
 <script src="js/install.js" defer></script>
 <script>

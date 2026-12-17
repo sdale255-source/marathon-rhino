@@ -14,7 +14,22 @@ const ACHIEVEMENTS=[
   {id:'month100mi',label:'100 miles in a month',desc:'Log 100 miles in a calendar month',icon:'🗓️',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/100milesinamonth.png',check:runs=>checkMonthlyMiles(runs,100),count:runs=>countMonthsOver(runs,100)},
   {id:'month250km',label:'250 km in a month',desc:'Log 250 km in a calendar month',icon:'🗓️',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/250kinamonth.png',check:runs=>checkMonthlyMiles(runs,155.343),count:runs=>countMonthsOver(runs,155.343)},
   {id:'month200mi',label:'200 miles in a month',desc:'Log 200 miles in a calendar month',icon:'🗓️',trophyImg:'https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/trophies/small/200milesinamonth.png',check:runs=>checkMonthlyMiles(runs,200),count:runs=>countMonthsOver(runs,200)},
+  // Race badges — earned from Race history (each one once, no repeats).
+  {id:'raceFirstMarathon',cat:'raceMarathon',label:'First marathon',desc:'Finish a marathon (add it to your race history)',icon:'🏅',trophyImg:'images/badges/first-marathon.svg',check:()=>hasFinishedMarathon(),count:()=>hasFinishedMarathon()?1:0},
+  {id:'raceStates5',cat:'raceStates',label:'Races in 5 states',desc:'Race in 5 different US states',icon:'🗺️',trophyImg:'images/badges/states-5.svg',check:()=>raceStates().size>=5,count:()=>raceStates().size>=5?1:0,progress:()=>progressText(raceStates().size,5,'state')},
+  {id:'raceStates10',cat:'raceStates',label:'Races in 10 states',desc:'Race in 10 different US states',icon:'🗺️',trophyImg:'images/badges/states-10.svg',check:()=>raceStates().size>=10,count:()=>raceStates().size>=10?1:0,progress:()=>progressText(raceStates().size,10,'state')},
+  {id:'raceCountries2',cat:'raceCountries',label:'Races in 2 countries',desc:'Race in 2 different countries',icon:'🌍',trophyImg:'images/badges/countries-2.svg',check:()=>raceCountries().size>=2,count:()=>raceCountries().size>=2?1:0,progress:()=>progressText(raceCountries().size,2,'country')},
+  {id:'raceCountries3',cat:'raceCountries',label:'Races in 3 countries',desc:'Race in 3 different countries',icon:'🌍',trophyImg:'images/badges/countries-3.svg',check:()=>raceCountries().size>=3,count:()=>raceCountries().size>=3?1:0,progress:()=>progressText(raceCountries().size,3,'country')},
 ];
+// ---- Race badges ----
+// Races in the race history that have happened (a race dated in the future doesn't count yet).
+function finishedRaces(){const t=dateKey(today);return(state.raceHistory||[]).filter(r=>!r.date||r.date<=t);}
+// An ultra counts as a first marathon too: it's a marathon and then some.
+function hasFinishedMarathon(){return finishedRaces().some(r=>{const t=r.raceType||'marathon';return t==='marathon'||t==='ultra';});}
+// Different US states raced in (Washington, D.C. counts as one too).
+function raceStates(){const s=new Set();finishedRaces().forEach(r=>{if(r.countryCode==='us'&&r.stateCode)s.add(r.stateCode);});return s;}
+function raceCountries(){const s=new Set();finishedRaces().forEach(r=>{if(r.countryCode)s.add(r.countryCode);});return s;}
+function progressText(have,need,noun){const n=Math.min(have,need);return n+' of '+need+' '+(need===1?noun:noun==='country'?'countries':noun+'s')+' so far';}
 // Distances are stored in miles and rounded (km entries used to be rounded to
 // 2 decimals), so a run entered as exactly 10 km can be stored a few metres
 // short. Every distance check allows for that rounding: up to 0.005 mi per run.
@@ -45,7 +60,7 @@ function renderAchievements(){
     if(earned.length===0){hEl.innerHTML='<p style="font-size:14px;color:var(--text-muted);text-align:center;padding:1rem 0;font-style:italic;">The journey begins....</p>';}
     else{hEl.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">'+earned.map(a=>{
       const inner=a.trophyImg
-        ?`<img src="${a.trophyImg}" style="width:44px;height:44px;object-fit:contain;">`
+        ?`<img src="${a.trophyImg}" alt="" style="width:44px;height:44px;object-fit:contain;">`
         :`<span style="font-size:26px;">${a.icon}</span>`;
       return`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;"><div style="position:relative;width:56px;height:56px;background:var(--navy-light);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.1);">${inner}${achievementCountBadge(a.count(state.runs))}</div><div style="font-size:9px;font-weight:600;color:var(--navy);text-align:center;line-height:1.2;">${a.label}</div></div>`;
     }).join('')+'</div>';}
@@ -53,9 +68,10 @@ function renderAchievements(){
   if(aEl){aEl.innerHTML=ACHIEVEMENTS.map(a=>{
     const ie=a.check(state.runs);
     const inner=ie&&a.trophyImg
-      ?`<img src="${a.trophyImg}" style="width:36px;height:36px;object-fit:contain;">`
-      :`<span style="font-size:22px;">${ie?a.icon:'🔒'}</span>`;
-    return`<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);opacity:${ie?'1':'0.45'};"><div style="width:48px;height:48px;background:${ie?'var(--navy-light)':'#f0f0f0'};border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${inner}</div><div style="flex:1;"><div style="font-size:14px;font-weight:${ie?'700':'500'};color:${ie?'var(--navy-deeper)':'var(--text-muted)'};">${a.label}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${a.desc}</div></div>${ie?'<div style="font-size:18px;">✅</div>':''}</div>`;
+      ?`<img src="${a.trophyImg}" alt="" style="width:36px;height:36px;object-fit:contain;">`
+      :`<span style="font-size:22px;" aria-hidden="true">${ie?a.icon:'🔒'}</span>`;
+    const prog=!ie&&a.progress?`<div style="font-size:12px;color:var(--navy);font-weight:600;margin-top:2px;">${a.progress()}</div>`:'';
+    return`<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);opacity:${ie?'1':'0.45'};"><div style="width:48px;height:48px;background:${ie?'var(--navy-light)':'#f0f0f0'};border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${inner}</div><div style="flex:1;"><div style="font-size:14px;font-weight:${ie?'700':'500'};color:${ie?'var(--navy-deeper)':'var(--text-muted)'};">${a.label}</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${a.desc}</div>${prog}</div>${ie?'<div style="font-size:18px;" role="img" aria-label="Earned">✅</div>':'<span class="sr-only">Not earned yet</span>'}</div>`;
   }).join('');}
 }
 
@@ -93,10 +109,12 @@ function renderStats(){
     const imgSrc = s.fireImg || s.roadImg || s.medalImg || s.calendarImg || s.stopwatchImg || s.mapImg || s.rulerImg || s.shoeImg;
     const imgHeight = s.rulerImg ? '18px' : '28px';
     const icon = imgSrc
-      ? `<img src="${imgSrc}" style="height:${imgHeight};width:auto;object-fit:contain;vertical-align:middle;">`
+      ? `<img src="${imgSrc}" alt="" style="height:${imgHeight};width:auto;object-fit:contain;vertical-align:middle;">`
       : s.icon;
     return `<div style="background:var(--navy-light);border-radius:var(--radius-sm);padding:12px;"><div style="font-size:20px;margin-bottom:4px;">${icon}</div><div style="font-size:16px;font-weight:800;color:var(--navy);line-height:1.1;">${s.value}</div><div style="font-size:12px;font-weight:700;color:var(--navy-dark);margin-top:3px;">${s.label}</div></div>`;
   }).join('');
+  // The weekly mileage chart uses the same runs, so it refreshes with the stats.
+  if(typeof renderMileageChart==='function')renderMileageChart();
 }
 
 // ===================== ACHIEVEMENT UNLOCK POPUP =====================
@@ -110,9 +128,15 @@ function initUnlockedAchievements() {
   ACHIEVEMENTS.forEach(a => { achievementCounts[a.id] = a.count(state.runs); });
 }
 
+// Updates the remembered counts without any popup (e.g. after the app has
+// worked out the states/countries of races that were already in the history).
+function syncAchievementCountsQuietly() {
+  ACHIEVEMENTS.forEach(a => { achievementCounts[a.id] = a.count(state.runs); });
+}
+
 function checkForNewAchievements() {
   // Categories: single run (run*), weekly (week*), monthly (month*)
-  const getCategory = id => id.startsWith('run') ? 'run' : id.startsWith('week') ? 'week' : 'month';
+  const getCategory = a => a.cat || (a.id.startsWith('run') ? 'run' : a.id.startsWith('week') ? 'week' : 'month');
 
   // Find every achievement whose count went up, keeping only the highest one per category.
   // ACHIEVEMENTS array is ordered lowest→highest, so the last match per category wins.
@@ -121,7 +145,7 @@ function checkForNewAchievements() {
     const prev = achievementCounts[a.id] || 0;
     const now = a.count(state.runs);
     achievementCounts[a.id] = now;
-    if (now > prev) topPerCategory[getCategory(a.id)] = { a, count: now, isRepeat: prev > 0 };
+    if (now > prev) topPerCategory[getCategory(a)] = { a, count: now, isRepeat: prev > 0 };
   });
 
   const toShow = Object.values(topPerCategory);
@@ -139,7 +163,7 @@ function showAchievementPopup(list, idx) {
   const { a, count, isRepeat } = list[idx];
   const imgEl = document.getElementById('achievementModalImg');
   if (a.trophyImg) {
-    imgEl.innerHTML = `<img src="${a.trophyImg}" style="height:110px;width:auto;object-fit:contain;">`;
+    imgEl.innerHTML = `<img src="${a.trophyImg}" alt="" style="height:110px;width:auto;object-fit:contain;">`;
   } else {
     imgEl.innerHTML = `<span style="font-size:72px;">${a.icon}</span>`;
   }

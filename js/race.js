@@ -138,7 +138,7 @@ function renderNextRaceMap() {
         html: '<div style="width:20px;height:28px;position:relative;"><div style="width:20px;height:20px;background:#E8720C;border:2.5px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div><div style="width:6px;height:6px;background:#fff;border-radius:50%;position:absolute;top:5px;left:5px;transform:rotate(0deg);"></div></div>',
         iconSize: [20,28], iconAnchor: [10,28], className: ''
       });
-      L.marker([race.lat, race.lng], {icon}).addTo(_nextRaceMap).bindPopup(race.name);
+      L.marker([race.lat, race.lng], {icon, title: race.name, alt: race.name, keyboard: false}).addTo(_nextRaceMap).bindPopup(race.name);
     } catch(e) { console.warn('Map render error:', e.message); mapEl.style.display='none'; }
   }, 100);
 }
@@ -160,19 +160,50 @@ function renderWeek(){
   const mon=getMondayOfWeek(today);const dn=['M','T','W','T','F','S','S'];let html='';
   for(let i=0;i<7;i++){
     const d=new Date(mon);d.setDate(mon.getDate()+i);const key=dateKey(d);const isToday=d.getTime()===today.getTime();const run=state.runs[key];
-    html+=`<div class="day-box${isToday?' today':''}" onclick="openDayModal('${key}')"><div class="day-name">${dn[i]}</div><div class="day-date">${formatDateShort(d)}</div>`;
+    // Screen readers hear "Monday, December 15: 6.2 mi, 9:30 /mi, strength workout, felt good"
+    // (the short "M 12/15" and the bricks are skipped; the sr-only text says it in full).
+    html+=`<div class="day-box${isToday?' today':''}" onclick="openDayModal('${key}')" role="button" tabindex="0"><div class="day-name" aria-hidden="true">${dn[i]}</div><div class="day-date" aria-hidden="true">${formatDateShort(d)}</div><span class="sr-only">${dayLongDate(d)}${isToday?' (today)':''}: </span>`;
     if(run&&run.type==='run'&&run.miles>0){
       // Small photo thumbnail beside the distance (same as the calendars)
-      const thumb=run.photoPath?`<img class="week-day-photo" data-photo-path="${run.photoPath}" alt="Run photo">`:'';
+      const thumb=run.photoPath?`<img class="week-day-photo" data-photo-path="${run.photoPath}" alt="">`:'';
       html+=`<div class="miles-label${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;const rd=getRunDisplay(run);if(rd)html+=`<div style="font-size:9px;color:var(--text-muted);margin-bottom:2px;">${rd}</div>`;
-      html+=`<div style="flex:1;display:flex;gap:3px;align-items:flex-end;min-height:70px;">${buildBricks(run.miles,7,2,15)}</div>`;
-    }else if(run&&run.type==='rest'){html+=`<div class="rest-area"><span style="font-size:20px;">🌙</span><span>Rest</span></div>`;}
-    else{html+=`<div class="empty-area">+</div>`;}
+      html+=dayExtrasHtml(run,true);
+      html+=`<div style="flex:1;display:flex;gap:3px;align-items:flex-end;min-height:70px;" aria-hidden="true">${buildBricks(run.miles,7,2,15)}</div>`;
+    }else if(run&&run.type==='strength'){
+      html+=`<div class="rest-area strength-area"><span style="font-size:20px;" aria-hidden="true">💪</span><span>Strength</span>${run.feel&&FEELS[run.feel]?`<span class="day-feel" aria-hidden="true">${FEELS[run.feel].emoji}</span>`:''}</div>`;
+      html+=daySrExtras(run);
+    }else if(run&&run.type==='rest'){html+=`<div class="rest-area"><span style="font-size:20px;" aria-hidden="true">🌙</span><span>Rest</span></div>`;html+=daySrExtras(run);}
+    else{html+=`<div class="empty-area" aria-hidden="true">+</div><span class="sr-only">nothing logged yet</span>`;}
     html+=`</div>`;
   }
   const weekGrid=document.getElementById('weekGrid');
   weekGrid.innerHTML=html;
   hydratePhotoImages(weekGrid); // loads run photo thumbnails (if any)
+}
+
+// Small icons under a run's distance: 💪 when a strength workout was done
+// that day too, and the "how it felt" face. withFeel=false leaves the face out.
+// Screen readers get the same as words (daySrExtras).
+function dayExtrasHtml(run,withFeel){
+  if(!run)return'';
+  const bits=[];
+  if(run.type==='run'&&run.strength)bits.push('<span title="Strength workout">💪</span>');
+  if(withFeel&&run.feel&&FEELS[run.feel])bits.push(`<span title="Felt ${FEELS[run.feel].word.toLowerCase()}">${FEELS[run.feel].emoji}</span>`);
+  return (bits.length?`<div class="day-extras" aria-hidden="true">${bits.join('')}</div>`:'')+daySrExtras(run);
+}
+// ", strength workout, felt good, has a note" for screen readers.
+function daySrExtras(run){
+  if(!run)return'';
+  const parts=[];
+  if(run.type==='run'&&run.strength)parts.push('strength workout');
+  if(run.type!=='rest'&&run.feel&&FEELS[run.feel])parts.push('felt '+FEELS[run.feel].word.toLowerCase());
+  if(run.note)parts.push('has a note');
+  return parts.length?`<span class="sr-only">, ${parts.join(', ')}</span>`:'';
+}
+function dayLongDate(d){
+  const dNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const mNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return dNames[d.getDay()]+', '+mNames[d.getMonth()]+' '+d.getDate();
 }
 
 // ===================== DAY MODAL =====================
@@ -190,8 +221,51 @@ function openDayModal(key){
   _dayTimeSource=sec?'time':null;
   document.getElementById('distanceLabel').textContent=state.unit==='mi'?'Miles run':'Kilometers run';
   const pl=document.getElementById('paceUnitLabel');if(pl)pl.textContent=state.unit==='mi'?'per mile':'per km';
+  // Strength workout, how it felt, note
+  const st=document.getElementById('inputStrength');if(st)st.checked=!!(run&&(run.type==='strength'||(run.type==='run'&&run.strength)));
+  setDayFeel(run&&run.type!=='rest'?run.feel||null:null);
+  const note=document.getElementById('inputDayNote');if(note){note.value=(run&&run.note)||'';updateDayNoteCount();}
+  showDayFormMessage('');
   resetDayPhoto();renderDayPhotoUI();
   updatePreview();openModal('dayModal');
+}
+
+// ===================== HOW IT FELT + NOTE =====================
+// 1–5 scale. Tapping the chosen face again clears it.
+let _dayFeel=null;
+function setDayFeel(v){
+  _dayFeel=v||null;
+  document.querySelectorAll('#dayFeelGroup .feel-btn').forEach(b=>{
+    const on=Number(b.dataset.feel)===_dayFeel;
+    b.classList.toggle('selected',on);
+    b.setAttribute('aria-checked',on?'true':'false');
+    b.tabIndex=(on||(!_dayFeel&&b.dataset.feel==='1'))?0:-1;
+  });
+}
+function pickDayFeel(v){setDayFeel(_dayFeel===v?null:v);}
+// Arrow keys move between the faces, as in any radio group.
+function feelKeydown(ev){
+  const keys={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1};
+  if(!(ev.key in keys))return;
+  ev.preventDefault();
+  const cur=_dayFeel||Number(ev.currentTarget.dataset.feel)||1;
+  const next=Math.min(5,Math.max(1,cur+keys[ev.key]));
+  setDayFeel(next);
+  const btn=document.querySelector(`#dayFeelGroup .feel-btn[data-feel="${next}"]`);if(btn)btn.focus();
+}
+function updateDayNoteCount(){
+  const note=document.getElementById('inputDayNote');const c=document.getElementById('dayNoteCount');
+  if(note&&c)c.textContent=note.value.length+' / '+note.maxLength;
+}
+function readDayNote(){
+  const note=document.getElementById('inputDayNote');
+  const v=note?note.value.trim().slice(0,280):'';
+  return v||null;
+}
+// A short message inside the day editor (e.g. "Enter a distance…").
+function showDayFormMessage(msg){
+  const el=document.getElementById('dayFormMsg');if(!el)return;
+  el.textContent=msg;el.style.display=msg?'block':'none';
 }
 
 // ===================== RUN TIME <-> PACE =====================
@@ -243,7 +317,12 @@ function updatePreview(){
   prev.innerHTML=buildBricks(miles,8,2,15);
 }
 async function saveDay(){
-  const raw=parseFloat(document.getElementById('inputMiles').value);if(isNaN(raw)||raw<0)return;
+  const rawStr=document.getElementById('inputMiles').value.trim();
+  const raw=rawStr===''?0:parseFloat(rawStr);
+  const strength=!!document.getElementById('inputStrength')?.checked;
+  if(isNaN(raw)||raw<0){showDayFormMessage('Enter the distance as a number, e.g. 6.2');return;}
+  if(raw===0&&!strength){showDayFormMessage('Enter a distance, or tick “Strength workout” — or use “Mark as rest day”.');return;}
+  showDayFormMessage('');
   let miles=raw;
   // km are stored as miles to 4 decimals, so 6 x 10 km still adds up to 60.0 km
   // (2 decimals lost a few metres per run) and pace still works out to the second
@@ -251,11 +330,15 @@ async function saveDay(){
   recalcDayTimePace();
   let totalSec=readDayTimeSec();
   if(!totalSec&&_dayTimeSource==='pace'&&raw>0)totalSec=Math.round(readDayPaceSec()*raw);
-  const totalMinutes=totalSec>0?totalSec/60:null;
+  const totalMinutes=(raw>0&&totalSec>0)?totalSec/60:null;
   const key=state.activeDayKey;
   const prev=state.runs[key];
   const prevPhoto=prev&&prev.photoPath?prev.photoPath:null;
-  const entry={type:'run',miles,minutes:totalMinutes};
+  // A day with a distance is a run (plus a strength workout if ticked);
+  // a day with only the strength box ticked is a strength day.
+  const entry=raw>0
+    ?{type:'run',miles,minutes:totalMinutes,strength,feel:_dayFeel,note:readDayNote()}
+    :{type:'strength',miles:0,minutes:null,strength:true,feel:_dayFeel,note:readDayNote()};
   // Buttons stay locked until the server answers, so Submit can't be tapped twice.
   setDaySavingUI(true);
 
@@ -299,7 +382,8 @@ async function saveDay(){
 }
 async function saveRestDay(){
   const key=state.activeDayKey;const prev=state.runs[key];
-  const entry={type:'rest',miles:0};
+  // A rest day keeps its note (e.g. "sore calf") but has no workout or rating.
+  const entry={type:'rest',miles:0,strength:false,feel:null,note:readDayNote()};
   if(prev&&prev.photoPath)entry.photoPath=null;
   setDaySavingUI(true);
   const saved=await saveRunToDB(key,entry);
@@ -369,7 +453,7 @@ function renderDayPhotoUI(){
   const wrap=document.getElementById('dayPhotoWrap');const img=document.getElementById('dayPhotoImg');
   const btn=document.getElementById('dayPhotoBtn');const rm=document.getElementById('dayPhotoRemoveBtn');
   if(!wrap||!img||!btn||!rm)return;
-  const savedPath=(!_dayPhoto.remove&&run&&run.type==='run'&&run.photoPath)?run.photoPath:null;
+  const savedPath=(!_dayPhoto.remove&&run&&run.type!=='rest'&&run.photoPath)?run.photoPath:null;
   img.removeAttribute('src');
   let has=false;
   if(_dayPhoto.previewUrl){img.src=_dayPhoto.previewUrl;has=true;}

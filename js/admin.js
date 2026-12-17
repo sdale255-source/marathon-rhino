@@ -280,3 +280,62 @@ function setEditRaceBusy(busy) {
   document.querySelectorAll('#editSingleRaceModal button').forEach(b => { b.disabled = busy; b.style.opacity = busy ? '0.6' : ''; });
 }
 
+
+// ===================== APP ERRORS (admin) =====================
+// Error reports sent by js/error-report.js from everyone's app, newest first.
+// Only the admin account can read or clear them (database rules).
+async function openAdminErrors() {
+  openModal('adminErrorsModal');
+  await renderAdminErrors();
+}
+
+function _shortDevice(ua) {
+  ua = String(ua || '');
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Other';
+  const br = /CriOS|Chrome\//.test(ua) && !/Edg\//.test(ua) ? 'Chrome' : /Edg\//.test(ua) ? 'Edge' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : /Capacitor|Mobile\//.test(ua) ? 'App' : '';
+  return br ? os + ' · ' + br : os;
+}
+
+async function renderAdminErrors() {
+  const el = document.getElementById('adminErrorList');
+  if (!el) return;
+  el.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Loading…</p>';
+  let rows = [];
+  try {
+    const data = await dbSelect('client_errors', 'order=created_at.desc&select=id,created_at,user_id,source,message,stack,page,url,user_agent,app_version');
+    rows = Array.isArray(data) ? data.slice(0, 200) : [];
+  } catch (e) {
+    el.innerHTML = '';
+    const p = document.createElement('p'); p.style.cssText = 'color:#c0392b;font-size:13px;';
+    p.textContent = "Couldn't load error reports: " + (e.message || e);
+    el.appendChild(p);
+    return;
+  }
+  const count = document.getElementById('adminErrorCount');
+  if (count) count.textContent = rows.length ? rows.length + (rows.length === 1 ? ' report' : ' reports') + ' (last 90 days)' : '';
+  if (!rows.length) { el.innerHTML = '<p style="font-size:14px;color:var(--text-muted);text-align:center;padding:1rem 0;">No errors reported. 🎉</p>'; return; }
+  el.innerHTML = '';
+  rows.forEach(r => {
+    const item = document.createElement('details');
+    item.className = 'admin-error';
+    const sum = document.createElement('summary');
+    const when = new Date(r.created_at);
+    const top = document.createElement('div'); top.className = 'admin-error-meta';
+    top.textContent = when.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) +
+      ' · ' + _shortDevice(r.user_agent) + (r.page ? ' · ' + r.page.replace(/^page/, '') : '') + (r.user_id ? '' : ' · not signed in');
+    const msg = document.createElement('div'); msg.className = 'admin-error-msg';
+    msg.textContent = r.message;
+    sum.append(top, msg);
+    const more = document.createElement('pre'); more.className = 'admin-error-stack';
+    more.textContent = [r.stack || '(no stack trace)', '', 'Source: ' + r.source, 'User: ' + (r.user_id || '—'), 'Address: ' + (r.url || ''), 'Browser: ' + (r.user_agent || ''), 'App version: ' + (r.app_version || '')].join('\n');
+    item.append(sum, more);
+    el.appendChild(item);
+  });
+}
+
+async function clearAdminErrors() {
+  if (!confirm('Delete all error reports? This cannot be undone.')) return;
+  try { await dbDelete('client_errors', 'id=gt.0'); }
+  catch (e) { alert("Couldn't clear the reports: " + (e.message || e)); return; }
+  await renderAdminErrors();
+}

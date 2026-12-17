@@ -80,7 +80,8 @@ async function loadAndEnterApp(supaUser) {
   state.runs = {};
   if (Array.isArray(runsData)) {
     runsData.forEach(r => {
-      state.runs[r.date_key] = { type: r.type, miles: r.miles || 0, minutes: r.minutes || null };
+      state.runs[r.date_key] = { type: r.type, miles: r.miles || 0, minutes: r.minutes || null,
+        strength: !!r.strength, feel: r.feel || null, note: r.note || null };
       if (r.photo_path) state.runs[r.date_key].photoPath = r.photo_path; // photo added for that day's run
     });
   }
@@ -93,6 +94,7 @@ async function loadAndEnterApp(supaUser) {
       date: r.date || '', time: r.finish_time || '',
       raceType: r.race_type || 'marathon',
       lat: r.lat || null, lng: r.lng || null,
+      countryCode: r.country_code || null, stateCode: r.state_code || null, regionKey: r.region_key || null,
       photos: r.photos || []
     }));
   }
@@ -201,6 +203,7 @@ async function saveRunToDB(dateKey, run) {
       const body = {
         user_id: state.user.id, date_key: dateKey,
         type: run.type, miles: run.miles || 0, minutes: run.minutes || null,
+        strength: !!run.strength, feel: run.feel || null, note: run.note || null,
         updated_at: new Date().toISOString()
       };
       // Only send photo_path when this run has (or is clearing) a photo, so runs
@@ -230,11 +233,15 @@ async function saveRunToDB(dateKey, run) {
 async function saveRaceToDB(race) {
   if (!state.user?.id) { console.warn('saveRaceToDB: no user'); throw new Error('Not logged in'); }
   if (race.id) {
+    // Which state/country the race was in (for the race badges); looked up
+    // again only when the race's map position has changed.
+    if (typeof ensureRaceRegion === 'function') await ensureRaceRegion(race);
     await dbUpdate('races', {
       name: race.name, location: race.location, date: race.date,
       finish_time: race.time, photos: race.photos || [],
       race_type: race.raceType || 'marathon',
       lat: race.lat || null, lng: race.lng || null,
+      country_code: race.countryCode || null, state_code: race.stateCode || null, region_key: race.regionKey || null,
       updated_at: new Date().toISOString()
     }, 'id=eq.'+race.id);
   } else {
@@ -246,12 +253,14 @@ async function saveRaceToDB(race) {
         if (coords) { race.lat = coords.lat; race.lng = coords.lng; }
       } catch(e) { console.warn('Geocode error (non-fatal):', e); }
     }
+    if (typeof ensureRaceRegion === 'function') await ensureRaceRegion(race);
     const inserted = await dbInsert('races', {
       user_id: state.user.id, name: race.name, location: race.location || '',
       date: race.date || '', finish_time: race.time || '',
       photos: race.photos || [], sort_order: Math.floor(Date.now() / 1000),
       race_type: race.raceType || 'marathon',
-      lat: race.lat || null, lng: race.lng || null
+      lat: race.lat || null, lng: race.lng || null,
+      country_code: race.countryCode || null, state_code: race.stateCode || null, region_key: race.regionKey || null
     });
     if (inserted?.id) {
       race.id = inserted.id;
@@ -433,6 +442,8 @@ function enterApp(){
   updateWeeklyTotal();renderStats();renderNews();renderAchievements();updateRaceDisplay();
   updateGlobe();updateUSMap();updateNAMap();updateSAMap();updateEUMap();updateAFMap();updateASMap();updateOCMap();
   initUnlockedAchievements();
+  // Races saved before the state/country badges existed: look up where they were (in the background).
+  if(typeof backfillRaceRegions==='function')backfillRaceRegions();
   showWelcomeIfNeeded();
 }
 
@@ -471,6 +482,7 @@ function showPage(id){
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   const m={pageHome:'navHome',pageCalendar:'navCalendar',pageCharity:'navCharity',pageSettings:'navSettings',pageNews:'navHome',pageAdvice:'navHome'};
   if(m[id])document.getElementById(m[id]).classList.add('active');
+  if(typeof a11ySyncPage==='function')a11ySyncPage(); // screen readers: which page/nav button is current
   if(id==='pageCalendar')renderCalendar();
   if(id==='pageNews')renderNews();
   if(id==='pageAchievements')renderAchievements();

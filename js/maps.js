@@ -64,6 +64,78 @@ async function geocodeLocation(location, raceName) {
   return null;
 }
 
+// ===================== RACE STATE / COUNTRY =====================
+// For the "races in 5 states" / "races in 2 countries" badges, each race in the
+// race history remembers which country (ISO code, e.g. 'us') and US state
+// (e.g. 'PA') it was in. Worked out from the race's map position with
+// Geoapify's reverse lookup, once per position (regionKey), and saved with the race.
+function raceRegionKey(coords){return coords?Number(coords.lat).toFixed(3)+','+Number(coords.lng).toFixed(3):null;}
+
+// Returns {countryCode, stateCode} for a map position, or null if it can't be found.
+async function lookupRegion(lat,lng){
+  if(!GEOAPIFY_KEY||!isFinite(lat)||!isFinite(lng))return null;
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),6000);
+  try{
+    const url='https://api.geoapify.com/v1/geocode/reverse?format=json&limit=1&lang=en&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lng)+'&apiKey='+encodeURIComponent(GEOAPIFY_KEY);
+    const res=await fetch(url,{signal:ctrl.signal});
+    if(!res.ok)return null;
+    const data=await res.json();
+    const hit=data&&Array.isArray(data.results)?data.results[0]:null;
+    if(!hit||!hit.country_code)return null;
+    const cc=String(hit.country_code).toLowerCase();
+    let sc=hit.state_code?String(hit.state_code).toUpperCase():null;
+    if(cc!=='us')sc=null;   // states only count in the US
+    return {countryCode:cc,stateCode:sc};
+  }catch(e){return null;}
+  finally{clearTimeout(t);}
+}
+
+// Fills in race.countryCode / race.stateCode / race.regionKey if they're
+// missing or out of date. Never throws; a race it can't place is left as is
+// (and tried again next time the app opens). Returns true if anything changed.
+async function ensureRaceRegion(race){
+  try{
+    const coords=lookupRaceCoords(race);
+    const key=raceRegionKey(coords);
+    if(!key){
+      const had=!!(race.countryCode||race.regionKey);
+      race.countryCode=null;race.stateCode=null;race.regionKey=null;
+      return had;
+    }
+    if(race.regionKey===key&&race.countryCode)return false;
+    const region=await lookupRegion(coords.lat,coords.lng);
+    if(!region)return false;
+    race.countryCode=region.countryCode;race.stateCode=region.stateCode;race.regionKey=key;
+    return true;
+  }catch(e){return false;}
+}
+
+// On app open: place any races saved before this existed, save what was
+// found, then refresh the badges quietly (no "new achievement" popup for
+// races that were already in the history).
+let _regionBackfillRunning=false;
+async function backfillRaceRegions(){
+  if(_regionBackfillRunning||!state.raceHistory||!state.raceHistory.length)return;
+  _regionBackfillRunning=true;
+  let changed=false;
+  try{
+    for(const race of state.raceHistory.slice()){
+      if(!race.id)continue;
+      const key=raceRegionKey(lookupRaceCoords(race));
+      if(!key||(race.regionKey===key&&race.countryCode))continue;
+      if(await ensureRaceRegion(race)){
+        changed=true;
+        try{await dbUpdate('races',{country_code:race.countryCode,state_code:race.stateCode,region_key:race.regionKey},'id=eq.'+race.id);}
+        catch(e){console.warn('Race region save failed (will retry next time):',e.message||e);}
+      }
+    }
+  }finally{_regionBackfillRunning=false;}
+  if(changed){
+    if(typeof syncAchievementCountsQuietly==='function')syncAchievementCountsQuietly();
+    renderAchievements();
+  }
+}
+
 const MARATHON_DB={
   // Michigan / Midwest additions
   "Ann Arbor Marathon":{lat:42.2808,lng:-83.7430},"Ann Arbor":{lat:42.2808,lng:-83.7430},

@@ -60,9 +60,27 @@ async function saveSubPlan() {
   if (state.user) { state.user.subscriptionTier = plan; debouncedSaveProfile(); renderSubSettings(); }
   alert(`Plan updated to ${plan === 'platinum' ? '🦏 Awesome ($4.50/month)' : 'Standard ($2.50/month)'}! Changes take effect at your next billing date.`);
 }
-function openModal(id){const el=document.getElementById(id);if(el)el.classList.add('open');}
-function closeModal(id){const el=document.getElementById(id);if(el)el.classList.remove('open');}
-document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});});
+// Pop-ups. Opening one remembers what had focus, so closing it can put the
+// focus back there (for keyboard and screen-reader users) — see js/a11y.js.
+const _modalReturnFocus={};
+function openModal(id){
+  const el=document.getElementById(id);if(!el)return;
+  if(!el.classList.contains('open'))_modalReturnFocus[id]=document.activeElement;
+  el.classList.add('open');
+  if(typeof a11yPrepareModal==='function')a11yPrepareModal(el);
+}
+function closeModal(id){
+  const el=document.getElementById(id);if(!el)return;
+  const wasOpen=el.classList.contains('open');
+  el.classList.remove('open');
+  const back=_modalReturnFocus[id];delete _modalReturnFocus[id];
+  // Not back into a text box (that would pop up the phone keyboard), and only if it's still on screen.
+  if(wasOpen&&back&&back!==document.body&&document.contains(back)&&typeof back.focus==='function'
+     &&!back.matches('input,textarea,select')&&back.offsetParent!==null){
+    try{back.focus({preventScroll:true});}catch(e){}
+  }
+}
+document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id);});});
 
 // ===================== CHANGE PASSWORD =====================
 function openChangePasswordModal(){

@@ -39,3 +39,11 @@ function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2
 function getMondayOfWeek(d){const day=d.getDay();const diff=(day+6)%7;const mon=new Date(d);mon.setDate(d.getDate()-diff);mon.setHours(0,0,0,0);return mon;}
 function formatDateShort(d){return(d.getMonth()+1)+'/'+d.getDate();}
 function daysBetween(a,b){return Math.round((b-a)/86400000);}
+
+// "How did it feel?" scale for a day's workout (stored as 1–5 in runs.feel)
+const FEELS=[null,
+  {emoji:'😫',word:'Awful'},
+  {emoji:'😕',word:'Tough'},
+  {emoji:'😐',word:'OK'},
+  {emoji:'🙂',word:'Good'},
+  {emoji:'😄',word:'Great'}];
