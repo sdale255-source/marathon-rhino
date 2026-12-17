@@ -13,7 +13,7 @@ const LEGAL_CONTACT_EMAIL = 'hello@marathonrhino.run';
 // (after App Store / payment-processing fees, refunds and sales tax).
 const CHARITY_PCT_STANDARD = 50;
 const CHARITY_PCT_AWESOME = 75;
-const LEGAL_UPDATED = 'December 12, 2026';
+const LEGAL_UPDATED = 'December 17, 2026';
 
 const _LH = 'style="font-size:15px;font-weight:700;color:var(--navy);margin:1.2rem 0 0.5rem;"';
 const _LUL = 'style="padding-left:1.2rem;margin:0.5rem 0;"';
@@ -90,7 +90,7 @@ const LEGAL_CONTENT = {
 
       <h3 ${_LH}>3. Subscriptions</h3>
       <p><strong>Plans:</strong> Standard ($2.50/month) and Awesome ($4.50/month), or the equivalent price in your local currency as shown at purchase. Both plans include full access to the app. Awesome also includes the Awesome supporter badge, and we donate a larger share of what we receive from it (see section 1).</p>
-      <p><strong>Free trial:</strong> new subscribers receive a 30-day free trial. You will not be charged during the trial. Unless you cancel before the trial ends, your subscription starts automatically.</p>
+      <p><strong>Free trial:</strong> new subscribers receive a 30-day free trial. You will not be charged during the trial. On our website you don't need to give a card to start it: if you have added a card by the time the trial ends, your subscription starts automatically unless you cancel first; if you haven't, the trial simply ends and you are not charged. In the iPhone app, the trial is handled by Apple as described below.</p>
       <p><strong>Purchased in the iPhone app:</strong> payment is charged to your Apple ID account when you confirm the purchase (or when the free trial ends). Your subscription renews automatically each month unless auto-renew is turned off at least 24 hours before the end of the current period. Your account is charged for renewal within 24 hours before the end of the current period. You can manage or cancel your subscription in your iPhone's <strong>Settings → [your name] → Subscriptions</strong>. Refunds for App Store purchases are handled by Apple.</p>
       <p><strong>Purchased on our website:</strong> payment is processed by Stripe and renews monthly until cancelled. You can cancel at any time from Settings in the app; cancellation takes effect at the end of the current billing period, and partial months are not refunded.</p>
       <p>If you downloaded Marathon Rhino from the Apple App Store, your use of the app is also subject to Apple's <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Licensed Application End User License Agreement</a>.</p>

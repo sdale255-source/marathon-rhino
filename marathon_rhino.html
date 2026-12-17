@@ -404,10 +404,30 @@
           <div style="margin-top:8px;margin-left:28px;background:#e6f1fb;border-radius:8px;padding:8px 10px;font-size:12px;color:#185FA5;font-weight:600;">💙 Our donation is split equally between Save the Rhino International &amp; World Land Trust</div>
         </label>
         <p style="font-size:12px;color:var(--text-muted);text-align:center;font-style:italic;margin:0;"><img src="https://ubxifthikgtekxilbswp.supabase.co/storage/v1/object/public/branding/small/Icedcoffee.png" alt="iced coffee" style="height:18px;vertical-align:middle;margin-right:4px;">Please note: both options cost less than a large iced coffee</p>
-        <div style="background:var(--navy-light);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--navy);line-height:1.5;">🔒 You won't be charged during your 30-day free trial. Cancel anytime.</div>
+        <!-- How did you hear about us? (optional — saved to profiles.heard_about) -->
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label for="signupHeardAbout" style="font-size:13px;font-weight:600;color:var(--text);">How did you hear about Marathon Rhino? <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+          <select id="signupHeardAbout" onchange="onHeardAboutChange()">
+            <option value="">Choose one</option>
+            <option>Friend or family</option>
+            <option>Running club or training group</option>
+            <option>Instagram</option>
+            <option>Facebook</option>
+            <option>TikTok</option>
+            <option>Reddit</option>
+            <option>Strava</option>
+            <option>Google or another search</option>
+            <option>At a race or race expo</option>
+            <option>Running store</option>
+            <option>Podcast, blog or newsletter</option>
+            <option>Other</option>
+          </select>
+          <input type="text" id="signupHeardAboutOther" placeholder="Tell us where" maxlength="120" style="display:none;">
+        </div>
+        <div style="background:var(--navy-light);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--navy);line-height:1.5;">🔒 No card needed to start. You won't be charged during your 30-day free trial.</div>
         <div id="signupError" style="font-size:12px;color:#e24b4a;display:none;text-align:center;"></div>
         <button class="btn-primary" id="signupBtn" onclick="doSignup()">Start free trial</button>
-        <p class="auth-note">30 days free · Cancel anytime · No commitment</p>
+        <p class="auth-note">30 days free · No card needed · Cancel anytime</p>
         <p class="auth-note" style="margin-top:-4px;">By starting your free trial you agree to our <a href="terms.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">Privacy Policy</a>.</p>
       </div>
     </div>

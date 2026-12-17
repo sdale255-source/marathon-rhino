@@ -13,6 +13,9 @@
 //   • Someone who already has a subscription is sent to the billing portal
 //     instead of a second checkout, so nobody gets billed twice.
 //   • The 30-day free trial is given once per customer, not on every re-subscribe.
+//   • No card is needed to start the free trial. If no card has been added by
+//     the time the trial ends, Stripe cancels the subscription (no charge) and
+//     the app shows its "choose a plan" screen. Re-subscribing always asks for a card.
 
 import Stripe from 'https://esm.sh/stripe@14?target=denonext'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2?target=denonext'
@@ -106,14 +109,24 @@ Deno.serve(async (req) => {
     }
     const hadTrialBefore = subs.data.some((s) => s.trial_start != null)
 
+    const withTrial = !hadTrialBefore
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
       line_items: [{ price: priceId, quantity: 1 }],
       allow_promotion_codes: true,
+      // Free trial: nothing is due today, so Stripe doesn't ask for a card.
+      // Re-subscribing (no trial): a card is always required.
+      payment_method_collection: withTrial ? 'if_required' : 'always',
       subscription_data: {
-        // First 30 days free (card collected, charged after) — once per customer.
-        ...(hadTrialBefore ? {} : { trial_period_days: TRIAL_DAYS }),
+        // First 30 days free — once per customer.
+        ...(withTrial
+          ? {
+              trial_period_days: TRIAL_DAYS,
+              // Trial ends with no card added -> cancel quietly, nobody is charged.
+              trial_settings: { end_behavior: { missing_payment_method: 'cancel' } },
+            }
+          : {}),
         metadata: { supabase_user_id: user.id, tier },
       },
       success_url: `${APP_URL}?checkout=success`,

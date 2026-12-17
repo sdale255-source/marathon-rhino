@@ -224,7 +224,7 @@ function showPaywall(plan) {
   const show = (id, on) => { const e = document.getElementById(id); if (e) e.style.display = on ? '' : 'none'; };
 
   set('paywallTitle', mode === 'payment' ? 'There’s a problem with your payment'
-    : mode === 'ended' ? 'Your subscription has ended' : 'Start your free month');
+    : mode === 'ended' ? 'Your free trial or subscription has ended' : 'Start your free month');
   const ended = document.getElementById('paywallEnded');
   if (ended) {
     ended.textContent = mode === 'payment'
@@ -242,7 +242,7 @@ function showPaywall(plan) {
     if (_nativeFinePrint === null) _nativeFinePrint = fine.innerHTML;
     if (native) fine.innerHTML = _nativeFinePrint;
     else fine.textContent = mode === 'new'
-      ? 'Free for 30 days, then the monthly price above, charged to your card each month through Stripe. Cancel anytime in Settings → Manage billing.'
+      ? 'No card needed to start. Free for 30 days — to keep going after that, add a card in Settings → Manage billing and you’ll pay the monthly price above through Stripe. Cancel anytime.'
       : 'Charged to your card each month through Stripe. Cancel anytime in Settings → Manage billing.';
     fine.style.display = mode === 'payment' ? 'none' : '';
   }
@@ -370,6 +370,15 @@ function applyBillingUI() {
   show('subChoosePlanHeading', !manageOnStripe);
   show('subPlanChoices', !manageOnStripe);
   show('subManageNote', manageOnStripe);
+  // During the free trial (which can start without a card), say how to keep going.
+  const note = document.getElementById('subManageNote');
+  if (note && manageOnStripe) {
+    const trialEnd = sub && sub.status === 'trialing' && !sub.cancel_at_period_end && sub.current_period_end
+      ? new Date(sub.current_period_end).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : null;
+    note.textContent = trialEnd
+      ? 'Your free trial ends ' + trialEnd + '. To keep going after that, add a card on Stripe’s secure billing page — you won’t be charged before ' + trialEnd + '. (Already added one? You’re all set.) You can also change plan or cancel there.'
+      : 'Change plan, update your card, see receipts or cancel on Stripe’s secure billing page.';
+  }
 
   // Main button label
   const btn = document.getElementById('subSaveBtn');

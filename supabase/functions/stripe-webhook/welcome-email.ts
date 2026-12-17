@@ -32,17 +32,21 @@ function longDate(secs: number) {
   })
 }
 
-function buildEmail(firstName: string, tier: string, trialEndSecs: number | null) {
+function buildEmail(firstName: string, tier: string, trialEndSecs: number | null, hasCard: boolean) {
   const plan = PLANS[tier] ?? PLANS.standard
   const hi = firstName ? `Hi ${firstName},` : 'Hi there,'
   const trialEnd = trialEndSecs ? longDate(trialEndSecs) : null
 
+  // Three cases: trial with a card, trial with no card yet, paid straight away.
+  const billingText = !trialEnd
+    ? `Your ${plan.name} plan is ${plan.price} a month, charged to the card you entered.`
+    : hasCard
+      ? `Your free trial runs until ${trialEnd}. After that, your ${plan.name} plan is ${plan.price} a month, charged to the card you entered. If you cancel before ${trialEnd}, you won't be charged anything.`
+      : `Your free trial runs until ${trialEnd}, and you haven't been asked for a card. To keep going after that, add a card in the app under Settings → Manage billing before ${trialEnd}; your ${plan.name} plan is then ${plan.price} a month. If you don't add one, your trial simply ends and you won't be charged anything.`
+  // Same words for the HTML version, with the trial end date in bold.
   const billingLine = trialEnd
-    ? `Your free trial runs until <strong>${trialEnd}</strong>. After that, your ${plan.name} plan is ${plan.price} a month, charged to the card you entered. If you cancel before ${trialEnd}, you won't be charged anything.`
-    : `Your ${plan.name} plan is ${plan.price} a month, charged to the card you entered.`
-  const billingText = trialEnd
-    ? `Your free trial runs until ${trialEnd}. After that, your ${plan.name} plan is ${plan.price} a month, charged to the card you entered. If you cancel before ${trialEnd}, you won't be charged anything.`
-    : `Your ${plan.name} plan is ${plan.price} a month, charged to the card you entered.`
+    ? esc(billingText).replace(trialEnd, `<strong>${trialEnd}</strong>`)
+    : esc(billingText)
 
   const subject = trialEnd
     ? 'Welcome to Marathon Rhino — your free trial has started'
@@ -66,7 +70,7 @@ function buildEmail(firstName: string, tier: string, trialEndSecs: number | null
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 22px;"><tr><td style="background:${ORANGE};border-radius:10px;">
       <a href="${APP_URL}" style="display:inline-block;padding:13px 26px;color:#ffffff;font-weight:700;font-size:16px;text-decoration:none;">Open Marathon Rhino</a>
     </td></tr></table>
-    <p style="margin:0 0 14px;font-size:13px;color:#5a6a7e;">To change your plan, update your card or cancel at any time, open the app and go to <strong>Settings → Manage billing</strong>.</p>
+    <p style="margin:0 0 14px;font-size:13px;color:#5a6a7e;">To add or update your card, change your plan or cancel at any time, open the app and go to <strong>Settings → Manage billing</strong>.</p>
     <p style="margin:0 0 6px;font-size:13px;color:#5a6a7e;">Questions? Just reply to this email.</p>
   </td></tr>
   <tr><td style="padding:16px 24px 22px;font-size:11px;color:#8a96a5;border-top:1px solid #eef0f3;" align="center">
@@ -87,7 +91,7 @@ We donate ${plan.donate} of what we receive from your plan, split between Save t
 
 Open Marathon Rhino: ${APP_URL}
 
-To change your plan, update your card or cancel at any time, open the app and go to Settings → Manage billing.
+To add or update your card, change your plan or cancel at any time, open the app and go to Settings → Manage billing.
 
 Questions? Just reply to this email.
 
@@ -101,6 +105,7 @@ export async function sendWelcomeEmailOnce(
   userId: string,
   tier: string | null,
   trialEndSecs: number | null,
+  hasCard = true,
 ) {
   const key = Deno.env.get('RESEND_API_KEY')
   if (!key) { console.warn('RESEND_API_KEY not set — welcome email skipped for', userId); return }
@@ -127,7 +132,7 @@ export async function sendWelcomeEmailOnce(
     const firstName = rawName && !rawName.includes('@') && rawName !== to.split('@')[0]
       ? rawName.split(/\s+/)[0] : ''
 
-    const { subject, html, text } = buildEmail(firstName, tier || 'standard', trialEndSecs)
+    const { subject, html, text } = buildEmail(firstName, tier || 'standard', trialEndSecs, hasCard)
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },

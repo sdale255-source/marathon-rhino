@@ -32,6 +32,24 @@ function goToSignupStep2() {
   document.getElementById('signupStep2').style.display = 'flex';
   selectPlan('standard');
 }
+// "How did you hear about us?" — show a text box when "Other" is picked.
+function onHeardAboutChange() {
+  const sel = document.getElementById('signupHeardAbout');
+  const other = document.getElementById('signupHeardAboutOther');
+  if (!sel || !other) return;
+  other.style.display = sel.value === 'Other' ? 'block' : 'none';
+  if (sel.value === 'Other') other.focus();
+}
+
+// The answer to save, or null if they skipped it.
+function getHeardAbout() {
+  const sel = document.getElementById('signupHeardAbout');
+  if (!sel || !sel.value) return null;
+  if (sel.value !== 'Other') return sel.value;
+  const other = (document.getElementById('signupHeardAboutOther')?.value || '').trim();
+  return other ? ('Other: ' + other).slice(0, 140) : 'Other';
+}
+
 function backToSignupStep1() {
   document.getElementById('signupStep2').style.display = 'none';
   document.getElementById('signupStep1').style.display = 'flex';
@@ -109,12 +127,13 @@ async function doSignup() {
       id: userId, name, email, country,
       join_date: new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'}),
       subscription_tier: plan, trial_end: trialEnd,
+      heard_about: getHeardAbout(),
       show_globe: md.showGlobe, show_us_map: md.showUSMap, show_na_map: md.showNAMap,
       show_sa_map: md.showSAMap, show_eu_map: md.showEUMap, show_af_map: md.showAFMap,
       show_as_map: md.showASMap, show_oc_map: md.showOCMap
     });
     state.country = country; state.mapsInitialized = false;
-    // Website: send the new user to Stripe to put a card on file (30-day free trial).
+    // Website: send the new user to Stripe to start the 30-day free trial (no card needed).
     // iPhone app: Stripe isn't allowed, so go straight in — the access gate in
     // billing.js then shows the App Store paywall with this plan pre-selected.
     if (!isNativeApp()) {

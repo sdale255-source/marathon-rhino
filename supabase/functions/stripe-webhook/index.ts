@@ -53,7 +53,7 @@ function periodEnd(sub: Stripe.Subscription): string | null {
   return secs ? new Date(secs * 1000).toISOString() : null
 }
 
-type Synced = { userId: string; tier: string | null; status: string; trialEnd: number | null }
+type Synced = { userId: string; tier: string | null; status: string; trialEnd: number | null; hasCard: boolean }
 
 async function syncSubscription(subscriptionId: string): Promise<Synced | null> {
   const sub = await stripe.subscriptions.retrieve(subscriptionId)
@@ -99,7 +99,9 @@ async function syncSubscription(subscriptionId: string): Promise<Synced | null> 
   )
   // Throwing makes Stripe retry the event later instead of losing it.
   if (error) throw new Error('Upsert failed: ' + error.message)
-  return { userId, tier, status: sub.status, trialEnd: sub.trial_end ?? null }
+  // Free trials can start without a card; note whether one was given.
+  const hasCard = !!sub.default_payment_method || !!sub.default_source
+  return { userId, tier, status: sub.status, trialEnd: sub.trial_end ?? null, hasCard }
 }
 
 Deno.serve(async (req) => {
@@ -129,7 +131,7 @@ Deno.serve(async (req) => {
           // New subscription (usually the free trial starting): welcome email,
           // once per person. Never fails the webhook.
           if (synced && ['trialing', 'active'].includes(synced.status)) {
-            await sendWelcomeEmailOnce(admin, synced.userId, synced.tier, synced.status === 'trialing' ? synced.trialEnd : null)
+            await sendWelcomeEmailOnce(admin, synced.userId, synced.tier, synced.status === 'trialing' ? synced.trialEnd : null, synced.hasCard)
           }
         }
         break
