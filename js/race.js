@@ -170,7 +170,7 @@ function renderWeek(){
       html+=dayExtrasHtml(run,true);
       html+=`<div style="flex:1;display:flex;gap:3px;align-items:flex-end;min-height:70px;" aria-hidden="true">${buildBricks(run.miles,7,2,15)}</div>`;
     }else if(run&&run.type==='strength'){
-      html+=`<div class="rest-area strength-area"><span style="font-size:20px;" aria-hidden="true">💪</span><span>Strength</span>${run.feel&&FEELS[run.feel]?`<span class="day-feel" aria-hidden="true">${FEELS[run.feel].emoji}</span>`:''}</div>`;
+      html+=`<div class="rest-area strength-area">${strengthIcon('strength-icon-lg')}<span>Strength</span>${run.feel&&FEELS[run.feel]?`<span class="day-feel" aria-hidden="true">${FEELS[run.feel].emoji}</span>`:''}</div>`;
       html+=daySrExtras(run);
     }else if(run&&run.type==='rest'){html+=`<div class="rest-area"><span style="font-size:20px;" aria-hidden="true">🌙</span><span>Rest</span></div>`;html+=daySrExtras(run);}
     else{html+=`<div class="empty-area" aria-hidden="true">+</div><span class="sr-only">nothing logged yet</span>`;}
@@ -181,14 +181,15 @@ function renderWeek(){
   hydratePhotoImages(weekGrid); // loads run photo thumbnails (if any)
 }
 
-// Small icons under a run's distance: 💪 when a strength workout was done
-// that day too, and the "how it felt" face. withFeel=false leaves the face out.
+// Small icons under a run's distance: a dumbbell when a strength workout was
+// done that day too, and the "how it felt" face. withFeel=false leaves the face out.
+// They wrap onto a second line when the day box is too narrow (today's box on a phone).
 // Screen readers get the same as words (daySrExtras).
 function dayExtrasHtml(run,withFeel){
   if(!run)return'';
   const bits=[];
-  if(run.type==='run'&&run.strength)bits.push('<span title="Strength workout">💪</span>');
-  if(withFeel&&run.feel&&FEELS[run.feel])bits.push(`<span title="Felt ${FEELS[run.feel].word.toLowerCase()}">${FEELS[run.feel].emoji}</span>`);
+  if(run.type==='run'&&run.strength)bits.push(strengthIcon('','Strength workout'));
+  if(withFeel&&run.feel&&FEELS[run.feel])bits.push(`<span class="feel-icon" title="Felt ${FEELS[run.feel].word.toLowerCase()}">${FEELS[run.feel].emoji}</span>`);
   return (bits.length?`<div class="day-extras" aria-hidden="true">${bits.join('')}</div>`:'')+daySrExtras(run);
 }
 // ", strength workout, felt good, has a note" for screen readers.

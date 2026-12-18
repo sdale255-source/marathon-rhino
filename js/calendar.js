@@ -37,10 +37,10 @@ function calCell(d,otherMonth){
     const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="">`:'';
     inner+=`<div class="cal-day-miles${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;
     const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;
-    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">💪</div>`;
+    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">${strengthIcon()}</div>`;
     inner+=daySrExtras(run);
   }
-  else if(run&&run.type==='strength'){inner+=`<div class="cal-day-rest" aria-hidden="true">💪</div><span class="sr-only">strength workout</span>`+daySrExtras(run);}
+  else if(run&&run.type==='strength'){inner+=`<div class="cal-day-rest" aria-hidden="true">${strengthIcon()}</div><span class="sr-only">strength workout</span>`+daySrExtras(run);}
   else if(run&&run.type==='rest'){inner+=`<div class="cal-day-rest" aria-hidden="true">🌙</div><span class="sr-only">rest day</span>`+daySrExtras(run);}
   return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')" role="button" tabindex="0">${inner}</div>`;
 }
@@ -72,10 +72,10 @@ function homeCalCell(d,otherMonth){
     const thumb=run.photoPath?`<img class="cal-day-photo" data-photo-path="${run.photoPath}" alt="">`:'';
     inner+=`<div class="cal-day-miles${thumb?' has-photo':''}"><span>${displayDist(run.miles)}</span>${thumb}</div>`;
     const rd=getRunDisplay(run);if(rd)inner+=`<div style="font-size:9px;color:var(--text-muted);">${rd}</div>`;
-    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">💪</div>`;
+    if(run.strength)inner+=`<div class="cal-day-extra" aria-hidden="true">${strengthIcon()}</div>`;
     inner+=daySrExtras(run);
   }
-  else if(run&&run.type==='strength')inner+=`<div class="cal-day-rest" aria-hidden="true">💪</div><span class="sr-only">strength workout</span>`+daySrExtras(run);
+  else if(run&&run.type==='strength')inner+=`<div class="cal-day-rest" aria-hidden="true">${strengthIcon()}</div><span class="sr-only">strength workout</span>`+daySrExtras(run);
   else if(run&&run.type==='rest')inner+=`<div class="cal-day-rest" aria-hidden="true">🌙</div><span class="sr-only">rest day</span>`+daySrExtras(run);
   return`<div class="cal-day${isToday?' today':''}${otherMonth?' other-month':''}" onclick="openDayModal('${key}')" role="button" tabindex="0">${inner}</div>`;
 }

@@ -47,3 +47,10 @@ const FEELS=[null,
   {emoji:'😐',word:'OK'},
   {emoji:'🙂',word:'Good'},
   {emoji:'😄',word:'Great'}];
+
+// Dumbbell picture shown wherever a strength workout is logged (week grid,
+// calendars, day editor). Size it with CSS: .strength-icon / .strength-icon-lg.
+const STRENGTH_ICON_SRC='images/icons/dumbbell.png';
+function strengthIcon(extraClass,title){
+  return `<img class="strength-icon${extraClass?' '+extraClass:''}" src="${STRENGTH_ICON_SRC}" alt=""${title?` title="${title}"`:''} draggable="false">`;
+}

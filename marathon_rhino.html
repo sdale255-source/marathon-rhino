@@ -312,9 +312,20 @@
   .mc-legend span { display: inline-flex; align-items: center; gap: 6px; }
 
   /* ---- Day editor: strength, how it felt, note ---- */
-  .day-extras { display: flex; gap: 1px; font-size: 11px; line-height: 1.2; margin-bottom: 2px; }
-  .day-feel { font-size: 14px; margin-top: 2px; }
-  .cal-day-extra { font-size: 10px; line-height: 1.1; }
+  /* Nothing may spill out of a day box; the icons under a distance wrap to a
+     second line when the box is narrow (e.g. today's box, with its thick border, on a phone). */
+  .day-box { min-width: 0; overflow: hidden; }
+  .day-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 3px; max-width: 100%; }
+  .day-extras .strength-icon { width: 14px; height: 14px; }
+  .feel-icon { display: block; font-size: 11px; line-height: 14px; height: 14px; }
+  .strength-icon { display: block; object-fit: contain; flex-shrink: 0; }
+  .strength-icon-lg { width: 26px; height: 26px; }
+  .day-feel { font-size: 14px; line-height: 1; margin-top: 2px; }
+  .cal-day-extra { line-height: 1; margin-top: 1px; }
+  .cal-day-extra .strength-icon { width: 12px; height: 12px; }
+  .cal-day-rest .strength-icon { width: 20px; height: 20px; }
+  .modal-field .day-check-label { display: inline-flex; align-items: center; gap: 6px; }
+  .day-check-label .strength-icon { width: 20px; height: 20px; }
   .field-label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
   .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
   .day-check-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--navy-light); border-radius: var(--radius-sm); }
@@ -1066,7 +1077,7 @@
     </div>
     <div class="modal-field">
       <div class="day-check-row">
-        <label class="day-check-label" for="inputStrength"><span aria-hidden="true">💪</span> Strength workout today</label>
+        <label class="day-check-label" for="inputStrength"><img class="strength-icon" src="images/icons/dumbbell.png" alt=""> Strength workout today</label>
         <label class="toggle"><input type="checkbox" id="inputStrength" aria-describedby="strengthHint"><span class="toggle-slider"></span></label>
       </div>
       <div class="field-hint" id="strengthHint">Did a run too? Enter its distance above as well. On its own, this logs a strength-only day.</div>
